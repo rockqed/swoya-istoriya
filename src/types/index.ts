@@ -1,16 +1,11 @@
-/** Категории портфолио — соответствуют папкам photos/portfolio/01-hoodies … 11-photo-embroidery */
-export type Category =
-  | "hoodies"
-  | "tshirts"
-  | "robes"
-  | "towels"
-  | "paired"
-  | "pillows"
-  | "aprons"
-  | "logos"
-  | "toys-metrics"
-  | "shoppers"
-  | "photo-embroidery";
+/** Категории портфолио настраиваются в панели управления (хранятся в Supabase → settings) */
+export type Category = string;
+
+export interface CategoryInfo {
+  id: Category;
+  label: string;
+  description: string;
+}
 
 export interface PortfolioItem {
   id: string;
@@ -75,14 +70,6 @@ export interface ReviewItem {
   rating: number;
   source: string;
   created_at: string;
-}
-
-export interface DemoStore {
-  portfolio?: PortfolioItem[];
-  pricing?: PricingItem[];
-  settings?: CalculatorSettings;
-  faq?: FaqItem[];
-  reviews?: ReviewItem[];
 }
 
 export interface AdminSessionUser {

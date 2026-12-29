@@ -12,12 +12,14 @@ import {
 } from "react";
 import { ITEM_TYPE_ORDER } from "@/config/catalog";
 import { defaultPricingRow } from "@/lib/calculator";
+import { cloneDefaultCategories, normalizeCategories, validateCategories } from "@/lib/categories";
 import { compressImage } from "@/lib/image";
 import { seedPricing, seedSettings } from "@/lib/data/seed";
 import { getSupabase, PORTFOLIO_BUCKET } from "@/lib/supabase/client";
 import { clamp, safeNumber, uid } from "@/lib/utils";
 import type {
   Category,
+  CategoryInfo,
   CalculatorSettings,
   FaqItem,
   ItemType,
@@ -51,6 +53,7 @@ export interface ReviewInput {
 interface DataContextValue {
   loading: boolean;
   error: string | null;
+  categories: CategoryInfo[];
   portfolio: PortfolioItem[];
   pricing: PricingItem[];
   settings: CalculatorSettings;
@@ -61,6 +64,9 @@ interface DataContextValue {
   createPortfolio: (input: PortfolioInput) => Promise<void>;
   updatePortfolio: (id: string, input: PortfolioInput) => Promise<void>;
   deletePortfolio: (id: string) => Promise<void>;
+  movePortfolioItem: (id: string, to: Category) => Promise<void>;
+  movePortfolioCategory: (from: Category, to: Category) => Promise<number>;
+  saveCategories: (categories: CategoryInfo[]) => Promise<void>;
   savePricing: (rows: PricingItem[], settings: CalculatorSettings) => Promise<void>;
   saveFaqItem: (input: FaqInput) => Promise<void>;
   deleteFaqItem: (id: string) => Promise<void>;
@@ -136,6 +142,7 @@ async function removePortfolioFile(url: string | null | undefined): Promise<void
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {
+  const [categories, setCategories] = useState<CategoryInfo[]>(() => cloneDefaultCategories());
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
   const [pricing, setPricing] = useState<PricingItem[]>(() => seedPricing());
   const [settings, setSettings] = useState<CalculatorSettings>(() => seedSettings);
@@ -158,7 +165,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const [portfolioRes, pricingRes, settingsRes, faqRes, reviewsRes] = await Promise.all([
         supabase.from("portfolio").select("*").order("created_at", { ascending: false }),
         supabase.from("pricing").select("*"),
-        supabase.from("settings").select("value").eq("key", "calculator").maybeSingle(),
+        supabase.from("settings").select("key, value").in("key", ["calculator", "portfolio_categories"]),
         supabase.from("faq").select("*").order("sort_order", { ascending: true }),
         supabase.from("reviews").select("*").order("created_at", { ascending: false }),
       ]);
@@ -171,12 +178,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
         );
       }
 
+      const settingRows = (settingsRes.data || []) as { key: string; value: unknown }[];
+      const calculatorValue = settingRows.find((row) => row.key === "calculator")?.value ?? null;
+      const categoriesValue = settingRows.find((row) => row.key === "portfolio_categories")?.value;
+
       if (!mounted.current) return;
+      setCategories(normalizeCategories(categoriesValue));
       setPortfolio((portfolioRes.data || []) as PortfolioItem[]);
       setPricing(normalizePricing((pricingRes.data || []) as PricingItem[]));
-      setSettings(
-        normalizeSettings((settingsRes.data?.value || null) as Partial<CalculatorSettings> | null),
-      );
+      setSettings(normalizeSettings(calculatorValue as Partial<CalculatorSettings> | null));
       setFaq((faqRes.data || []) as FaqItem[]);
       setReviews((reviewsRes.data || []) as ReviewItem[]);
       setError(null);
@@ -269,6 +279,52 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const { error: deleteError } = await supabase.from("portfolio").delete().eq("id", id);
       if (deleteError) throw new Error(`Не удалось удалить работу: ${deleteError.message}`);
       await removePortfolioFile((existing as { image_url?: string } | null)?.image_url);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  /** Переносит одну работу в другую категорию. */
+  const movePortfolioItem = useCallback(
+    async (id: string, to: Category) => {
+      if (!to) throw new Error("Выберите категорию.");
+      const { error: moveError } = await getSupabase()
+        .from("portfolio")
+        .update({ category: to })
+        .eq("id", id);
+      if (moveError) throw new Error(`Не удалось перенести работу: ${moveError.message}`);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  /** Переносит все работы из одной категории в другую. Возвращает число перенесённых работ. */
+  const movePortfolioCategory = useCallback(
+    async (from: Category, to: Category) => {
+      if (!from || !to) throw new Error("Выберите категорию, куда перенести работы.");
+      if (from === to) throw new Error("Исходная и целевая категории совпадают.");
+      const { data, error: moveError } = await getSupabase()
+        .from("portfolio")
+        .update({ category: to })
+        .eq("category", from)
+        .select("id");
+      if (moveError) throw new Error(`Не удалось перенести работы: ${moveError.message}`);
+      await refresh();
+      return Array.isArray(data) ? data.length : 0;
+    },
+    [refresh],
+  );
+
+  const saveCategories = useCallback(
+    async (nextCategories: CategoryInfo[]) => {
+      const cleanCategories = validateCategories(nextCategories);
+      const supabase = getSupabase();
+      const { error: saveError } = await supabase
+        .from("settings")
+        .upsert({ key: "portfolio_categories", value: cleanCategories }, { onConflict: "key" });
+      if (saveError) {
+        throw new Error(`Не удалось сохранить категории: ${saveError.message}`);
+      }
       await refresh();
     },
     [refresh],
@@ -375,6 +431,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     () => ({
       loading,
       error,
+      categories,
       portfolio,
       pricing,
       settings,
@@ -385,6 +442,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       createPortfolio,
       updatePortfolio,
       deletePortfolio,
+      movePortfolioItem,
+      movePortfolioCategory,
+      saveCategories,
       savePricing,
       saveFaqItem,
       deleteFaqItem,
@@ -394,6 +454,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [
       loading,
       error,
+      categories,
       portfolio,
       pricing,
       settings,
@@ -404,6 +465,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       createPortfolio,
       updatePortfolio,
       deletePortfolio,
+      movePortfolioItem,
+      movePortfolioCategory,
+      saveCategories,
       savePricing,
       saveFaqItem,
       deleteFaqItem,

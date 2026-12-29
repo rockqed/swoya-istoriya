@@ -3,7 +3,8 @@
 import { forwardRef } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import { CATEGORIES } from "@/config/catalog";
+import { useData } from "@/components/providers/DataProvider";
+import { categoryLabel } from "@/lib/categories";
 import { formatPrice, withBase } from "@/lib/utils";
 import type { PortfolioItem } from "@/types";
 
@@ -21,6 +22,7 @@ export const PortfolioCard = forwardRef<HTMLElement, PortfolioCardProps>(functio
   { item, onOpen, index = 0 },
   ref,
 ) {
+  const { categories } = useData();
   return (
     <motion.article
       ref={ref}
@@ -46,7 +48,7 @@ export const PortfolioCard = forwardRef<HTMLElement, PortfolioCardProps>(functio
             className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
           />
           <span className="absolute left-3 top-3 rounded-full bg-black/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white backdrop-blur-md">
-            {CATEGORIES[item.category]?.label ?? item.category}
+            {categoryLabel(categories, item.category)}
           </span>
           {item.price !== null && item.price !== undefined ? (
             <span className="absolute bottom-3 right-3 rounded-full bg-accent px-3 py-1 text-xs font-bold text-[#141414] shadow-lime">

@@ -5,8 +5,9 @@ import { CalendarDays, Sparkles } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { SocialIcon } from "@/components/ui/SocialIcons";
 import { buttonVariants } from "@/components/ui/Button";
-import { CATEGORIES } from "@/config/catalog";
+import { useData } from "@/components/providers/DataProvider";
 import { siteConfig } from "@/config/site";
+import { categoryLabel } from "@/lib/categories";
 import { cn, formatDate, formatPrice, withBase } from "@/lib/utils";
 import type { PortfolioItem } from "@/types";
 
@@ -16,6 +17,7 @@ interface PortfolioModalProps {
 }
 
 export function PortfolioModal({ item, onClose }: PortfolioModalProps) {
+  const { categories } = useData();
   return (
     <Modal open={Boolean(item)} onClose={onClose} size="xl" floatingClose>
       {item ? (
@@ -30,7 +32,7 @@ export function PortfolioModal({ item, onClose }: PortfolioModalProps) {
           <div className="flex flex-col p-5 sm:p-7">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-primary dark:bg-accent/10 dark:text-accent">
-                {CATEGORIES[item.category]?.label ?? item.category}
+                {categoryLabel(categories, item.category)}
               </span>
               {item.created_at ? (
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted">

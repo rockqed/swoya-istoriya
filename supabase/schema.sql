@@ -7,11 +7,11 @@
 --    • таблицы portfolio, pricing, settings, faq, reviews
 --    • RLS: чтение — всем, запись — только авторизованному администратору
 --    • bucket portfolio-images (публичный, до 5 МБ, jpg/png/webp) и политики
---    • стартовые цены, настройки калькулятора и вопросы FAQ
+--    • стартовые цены, настройки калькулятора, категории портфолио и вопросы FAQ
 --
---  Категории портфолио (11) совпадают с папками photos/portfolio/:
---    hoodies, tshirts, robes, towels, paired, pillows, aprons, logos,
---    toys-metrics, shoppers, photo-embroidery
+--  Категории портфолио настраиваются в панели управления: добавляются, переименовываются,
+--  удаляются и меняют порядок. Список хранится в settings (key = 'portfolio_categories'),
+--  ниже записан стартовый набор из 11 категорий.
 --
 --  После выполнения:
 --    1) Создайте пользователя в Supabase → Authentication → Users (email + пароль,
@@ -33,10 +33,7 @@ create table if not exists public.portfolio (
   title       text not null check (char_length(title) between 1 and 160),
   description text not null default '',
   price       integer check (price is null or price >= 0),
-  category    text not null check (category in (
-                'hoodies', 'tshirts', 'robes', 'towels', 'paired', 'pillows',
-                'aprons', 'logos', 'toys-metrics', 'shoppers', 'photo-embroidery'
-              )),
+  category    text not null,
   image_url   text not null,
   created_at  timestamptz not null default now()
 );
@@ -44,9 +41,10 @@ create table if not exists public.portfolio (
 create index if not exists portfolio_created_at_idx on public.portfolio (created_at desc);
 create index if not exists portfolio_category_idx on public.portfolio (category);
 
--- Миграция, если таблица уже была создана со старыми демо-категориями
--- (gift / corporate / kids / auto / patch): переносим их в новые значения
--- и пересоздаём CHECK-ограничение. На новой базе — no-op.
+-- Категории портфолио теперь настраиваются в админке, поэтому фиксированный список
+-- в CHECK-ограничении больше не нужен. Убираем старое ограничение и переносим
+-- устаревшие значения (gift / corporate / kids / auto / patch), если они где-то остались.
+-- Формат id: латиница в нижнем регистре, цифры и дефис (до 64 символов).
 alter table public.portfolio drop constraint if exists portfolio_category_check;
 update public.portfolio
    set category = case category
@@ -58,11 +56,10 @@ update public.portfolio
      else category
    end
  where category in ('gift', 'corporate', 'kids', 'auto', 'patch');
+alter table public.portfolio drop constraint if exists portfolio_category_format_check;
 alter table public.portfolio
-  add constraint portfolio_category_check check (category in (
-    'hoodies', 'tshirts', 'robes', 'towels', 'paired', 'pillows',
-    'aprons', 'logos', 'toys-metrics', 'shoppers', 'photo-embroidery'
-  ));
+  add constraint portfolio_category_format_check
+  check (category ~ '^[a-z0-9][a-z0-9-]{0,63}$');
 
 create table if not exists public.pricing (
   item_type          text primary key
@@ -277,7 +274,7 @@ create policy "portfolio_images_admin_delete" on storage.objects
 --  Стартовые данные
 -- ----------------------------------------------------------------------------
 
--- Цены и коэффициенты (совпадают с демо-режимом; существующие строки не трогаем)
+-- Цены и коэффициенты (стартовые значения; существующие строки не трогаем)
 insert into public.pricing
   (item_type, base_price, price_per_cm2, complexity_simple, complexity_medium, complexity_complex, sewing_price)
 values
@@ -294,6 +291,27 @@ on conflict (item_type) do nothing;
 -- Общие настройки калькулятора: округление вверх до 10 ₽, без минимальной суммы
 insert into public.settings (key, value)
 values ('calculator', '{"rounding": 10, "minPrice": 0}'::jsonb)
+on conflict (key) do nothing;
+
+-- Стартовые категории портфолио (порядок массива = порядок фильтров на сайте).
+-- Существующий список, настроенный в админке, не перезаписываем.
+insert into public.settings (key, value)
+values (
+  'portfolio_categories',
+  '[
+    {"id": "hoodies", "label": "Худи", "description": "Худи и толстовки с вышивкой"},
+    {"id": "tshirts", "label": "Футболки", "description": "Футболки, поло и лонгсливы с вышивкой"},
+    {"id": "robes", "label": "Халаты", "description": "Халаты с именной и подарочной вышивкой"},
+    {"id": "towels", "label": "Полотенца", "description": "Полотенца с именем, датой или рисунком"},
+    {"id": "paired", "label": "Парные", "description": "Парные комплекты и вещи для двоих"},
+    {"id": "pillows", "label": "Подушки", "description": "Подушки и текстиль для дома с вышивкой"},
+    {"id": "aprons", "label": "Фартуки", "description": "Фартуки для дома, кофеен и мастерских"},
+    {"id": "logos", "label": "Логотипы", "description": "Логотипы, шевроны и брендирование"},
+    {"id": "toys-metrics", "label": "Игрушки и метрики", "description": "Игрушки, метрики и детские работы"},
+    {"id": "shoppers", "label": "Шопперы", "description": "Шопперы и сумки с вышивкой"},
+    {"id": "photo-embroidery", "label": "Вышивка по фото", "description": "Портреты и сюжеты, вышитые по фотографии"}
+  ]'::jsonb
+)
 on conflict (key) do nothing;
 
 -- Стартовый FAQ (добавляется, только если таблица faq пуста)
@@ -316,7 +334,7 @@ where not exists (select 1 from public.faq);
 
 -- Портфолио и отзывы в Supabase специально не заполняются:
 -- реальные работы и отзывы вы добавите через панель управления (/admin).
--- Демо-иллюстрации лежат только в проекте (public/demo) и в базу не переносятся.
+-- Иллюстрации-заглушки лежат только в проекте (public/demo) и в базу не переносятся.
 
 -- ----------------------------------------------------------------------------
 --  Готово! Проверка:

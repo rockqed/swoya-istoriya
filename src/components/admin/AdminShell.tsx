@@ -12,6 +12,7 @@ import {
   Loader2,
   LogOut,
   MessageSquareQuote,
+  Tags,
 } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
 
 const ADMIN_NAV = [
   { href: "/admin/portfolio", label: "Портфолио", icon: Images },
+  { href: "/admin/categories", label: "Категории", icon: Tags },
   { href: "/admin/prices", label: "Цены и формулы", icon: Calculator },
   { href: "/admin/faq", label: "FAQ", icon: HelpCircle },
   { href: "/admin/reviews", label: "Отзывы", icon: MessageSquareQuote },

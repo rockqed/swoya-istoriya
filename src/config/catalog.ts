@@ -1,32 +1,23 @@
-import type { Category, Complexity, ItemType, PositionId } from "@/types";
+import type { CategoryInfo, Complexity, ItemType, PositionId } from "@/types";
 
-export const CATEGORY_ORDER: Category[] = [
-  "hoodies",
-  "tshirts",
-  "robes",
-  "towels",
-  "paired",
-  "pillows",
-  "aprons",
-  "logos",
-  "toys-metrics",
-  "shoppers",
-  "photo-embroidery",
+/** Стартовый набор категорий портфолио. Дальше категории настраиваются в админке. */
+export const DEFAULT_CATEGORIES: readonly CategoryInfo[] = [
+  { id: "hoodies", label: "Худи", description: "Худи и толстовки с вышивкой" },
+  { id: "tshirts", label: "Футболки", description: "Футболки, поло и лонгсливы с вышивкой" },
+  { id: "robes", label: "Халаты", description: "Халаты с именной и подарочной вышивкой" },
+  { id: "towels", label: "Полотенца", description: "Полотенца с именем, датой или рисунком" },
+  { id: "paired", label: "Парные", description: "Парные комплекты и вещи для двоих" },
+  { id: "pillows", label: "Подушки", description: "Подушки и текстиль для дома с вышивкой" },
+  { id: "aprons", label: "Фартуки", description: "Фартуки для дома, кофеен и мастерских" },
+  { id: "logos", label: "Логотипы", description: "Логотипы, шевроны и брендирование" },
+  { id: "toys-metrics", label: "Игрушки и метрики", description: "Игрушки, метрики и детские работы" },
+  { id: "shoppers", label: "Шопперы", description: "Шопперы и сумки с вышивкой" },
+  {
+    id: "photo-embroidery",
+    label: "Вышивка по фото",
+    description: "Портреты и сюжеты, вышитые по фотографии",
+  },
 ];
-
-export const CATEGORIES: Record<Category, { label: string; description: string }> = {
-  hoodies: { label: "Худи", description: "Худи и толстовки с вышивкой" },
-  tshirts: { label: "Футболки", description: "Футболки, поло и лонгсливы с вышивкой" },
-  robes: { label: "Халаты", description: "Халаты с именной и подарочной вышивкой" },
-  towels: { label: "Полотенца", description: "Полотенца с именем, датой или рисунком" },
-  paired: { label: "Парные", description: "Парные комплекты и вещи для двоих" },
-  pillows: { label: "Подушки", description: "Подушки и текстиль для дома с вышивкой" },
-  aprons: { label: "Фартуки", description: "Фартуки для дома, кофеен и мастерских" },
-  logos: { label: "Логотипы", description: "Логотипы, шевроны и брендирование" },
-  "toys-metrics": { label: "Игрушки и метрики", description: "Игрушки, метрики и детские работы" },
-  shoppers: { label: "Шопперы", description: "Шопперы и сумки с вышивкой" },
-  "photo-embroidery": { label: "Вышивка по фото", description: "Портреты и сюжеты, вышитые по фотографии" },
-};
 
 export const POSITIONS: Record<PositionId, { label: string; short: string }> = {
   chest_left: { label: "Грудь слева", short: "Грудь слева" },

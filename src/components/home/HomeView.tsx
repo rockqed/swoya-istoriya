@@ -336,7 +336,7 @@ export function HomeView() {
             <SectionHeading
               eyebrow="Портфолио"
               title="Свежие работы студии"
-              description="Худи и футболки, халаты и полотенца, парные комплекты, подушки, фартуки, логотипы, игрушки и метрики, шопперы и вышивка по фото — всё вышито в Чите."
+              description="Вышивка на одежде, домашнем текстиле и аксессуарах, корпоративный мерч и подарки — всё вышито в Чите."
             />
             <Reveal delay={0.1} className="shrink-0">
               <Link href="/portfolio" className={buttonVariants({ variant: "outline", size: "md" })}>

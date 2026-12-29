@@ -11,7 +11,6 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { PortfolioCard } from "./PortfolioCard";
 import { PortfolioModal } from "./PortfolioModal";
 import { useData } from "@/components/providers/DataProvider";
-import { CATEGORIES, CATEGORY_ORDER } from "@/config/catalog";
 import { cn, plural } from "@/lib/utils";
 import type { Category, PortfolioItem } from "@/types";
 
@@ -26,24 +25,30 @@ function worksLabel(count: number): string {
 }
 
 export function PortfolioView() {
-  const { portfolio, loading } = useData();
+  const { portfolio, categories, loading } = useData();
   const loadingFirst = loading && portfolio.length === 0;
   const [filter, setFilter] = useState<Filter>("all");
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<PortfolioItem | null>(null);
 
+  const activeFilter: Filter =
+    filter === "all" || categories.some((item) => item.id === filter) ? filter : "all";
+
   const counts = useMemo(() => {
-    const map = { all: portfolio.length } as Record<Filter, number>;
-    for (const id of CATEGORY_ORDER) map[id] = 0;
+    const map: Record<string, number> = { all: portfolio.length };
+    for (const category of categories) map[category.id] = 0;
     for (const item of portfolio) {
       if (item.category in map) map[item.category] += 1;
     }
     return map;
-  }, [portfolio]);
+  }, [portfolio, categories]);
 
   const filtered = useMemo(
-    () => (filter === "all" ? portfolio : portfolio.filter((item) => item.category === filter)),
-    [filter, portfolio],
+    () =>
+      activeFilter === "all"
+        ? portfolio
+        : portfolio.filter((item) => item.category === activeFilter),
+    [activeFilter, portfolio],
   );
   const shown = filtered.slice(0, visible);
   const remaining = filtered.length - shown.length;
@@ -55,7 +60,7 @@ export function PortfolioView() {
 
   const filters: { id: Filter; label: string }[] = [
     { id: "all", label: "Все" },
-    ...CATEGORY_ORDER.map((id) => ({ id, label: CATEGORIES[id].label })),
+    ...categories.map((category) => ({ id: category.id, label: category.label })),
   ];
 
   return (
@@ -67,7 +72,7 @@ export function PortfolioView() {
             Работы, у которых <span className="text-gradient">своя история</span>
           </>
         }
-        description="Худи и футболки, халаты и полотенца, парные комплекты, подушки, фартуки, логотипы, игрушки и метрики, шопперы и вышивка по фото. Более 3000 выполненных работ — здесь лишь часть из них. Нажмите на карточку, чтобы узнать подробности."
+        description="Вышивка на одежде, домашнем текстиле и аксессуарах, корпоративный мерч и подарки. Более 3000 выполненных работ — здесь лишь часть из них. Нажмите на карточку, чтобы узнать подробности."
       />
 
       <section className="container py-10 sm:py-12 lg:py-14">
@@ -75,7 +80,7 @@ export function PortfolioView() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-2" role="tablist" aria-label="Категории работ">
               {filters.map((item) => {
-                const active = filter === item.id;
+                const active = activeFilter === item.id;
                 return (
                   <button
                     key={item.id}

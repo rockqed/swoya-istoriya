@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type DragEvent, type FormEvent } from "react";
 import {
+  ArrowRightLeft,
   CloudUpload,
   ImagePlus,
   Loader2,
@@ -16,7 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useData } from "@/components/providers/DataProvider";
 import { useToast } from "@/components/providers/ToastProvider";
-import { CATEGORIES, CATEGORY_ORDER } from "@/config/catalog";
+import { categoryLabel } from "@/lib/categories";
 import {
   ACCEPTED_IMAGE_ACCEPT,
   fileToDataUrl,
@@ -42,7 +43,7 @@ const EMPTY_FORM: FormState = {
   title: "",
   description: "",
   price: "",
-  category: "hoodies",
+  category: "",
   existingImageUrl: "",
   file: null,
   previewUrl: null,
@@ -59,17 +60,21 @@ function errorText(error: unknown, fallback: string): string {
 
 export function AdminPortfolio() {
   const {
+    categories,
     portfolio,
     loading,
     uploadPortfolioImage,
     createPortfolio,
     updatePortfolio,
     deletePortfolio,
+    movePortfolioItem,
   } = useData();
   const { toast } = useToast();
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<Category | "all">("all");
+  const activeCategory: Category | "all" =
+    category === "all" || categories.some((item) => item.id === category) ? category : "all";
 
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
@@ -81,31 +86,35 @@ export function AdminPortfolio() {
   const [deleteTarget, setDeleteTarget] = useState<PortfolioItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const [moveTarget, setMoveTarget] = useState<PortfolioItem | null>(null);
+  const [moveTo, setMoveTo] = useState("");
+  const [moving, setMoving] = useState(false);
+
   const counts = useMemo(() => {
-    const result = Object.fromEntries(CATEGORY_ORDER.map((id) => [id, 0])) as Record<Category, number>;
+    const result: Record<string, number> = Object.fromEntries(categories.map((item) => [item.id, 0]));
     for (const item of portfolio) {
       if (item.category in result) result[item.category] += 1;
     }
     return result;
-  }, [portfolio]);
+  }, [categories, portfolio]);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return portfolio.filter((item) => {
-      if (category !== "all" && item.category !== category) return false;
+      if (activeCategory !== "all" && item.category !== activeCategory) return false;
       if (!query) return true;
       return (
         item.title.toLowerCase().includes(query) || item.description.toLowerCase().includes(query)
       );
     });
-  }, [portfolio, search, category]);
+  }, [portfolio, search, activeCategory]);
 
   /* ------------------------------ form open ------------------------------ */
 
   function openCreate() {
     setForm({
       ...EMPTY_FORM,
-      category: category === "all" ? "hoodies" : category,
+      category: activeCategory === "all" ? (categories[0]?.id ?? "") : activeCategory,
     });
     setTitleError(null);
     setDragOver(false);
@@ -192,6 +201,10 @@ export function AdminPortfolio() {
       }));
     }
     if (nextTitleError || !hasImage) return;
+    if (!form.category) {
+      toast("Выберите категорию работы. Если список пуст, добавьте категорию в разделе «Категории».", "error");
+      return;
+    }
 
     let price: number | null = null;
     if (form.price.trim() !== "") {
@@ -248,8 +261,59 @@ export function AdminPortfolio() {
     }
   }
 
+  /* -------------------------------- move ---------------------------------- */
+
+  function openMove(item: PortfolioItem) {
+    const options = categories.filter((entry) => entry.id !== item.category);
+    if (options.length === 0) {
+      toast("Нет другой категории для переноса. Сначала добавьте категорию в разделе «Категории».", "error");
+      return;
+    }
+    setMoveTarget(item);
+    setMoveTo(options[0].id);
+  }
+
+  function closeMove() {
+    if (moving) return;
+    setMoveTarget(null);
+  }
+
+  async function confirmMove() {
+    if (!moveTarget || !moveTo || moving || moveTo === moveTarget.category) return;
+    setMoving(true);
+    try {
+      await movePortfolioItem(moveTarget.id, moveTo);
+      toast(
+        `Работа «${moveTarget.title}» перенесена в «${categoryLabel(categories, moveTo)}»`,
+        "success",
+      );
+      setMoveTarget(null);
+    } catch (error) {
+      toast(errorText(error, "Не удалось перенести работу."), "error");
+    } finally {
+      setMoving(false);
+    }
+  }
+
+  const moveOptions = moveTarget
+    ? categories.filter((entry) => entry.id !== moveTarget.category)
+    : [];
+  const moveCurrentLabel = moveTarget ? categoryLabel(categories, moveTarget.category) : "";
+
   const preview = form.previewUrl ?? (form.existingImageUrl ? withBase(form.existingImageUrl) : null);
   const totalLabel = `${portfolio.length} ${plural(portfolio.length, "работа", "работы", "работ")}`;
+  const categoryOptions = useMemo(() => {
+    const list = [...categories];
+    if (form.category && !list.some((item) => item.id === form.category)) {
+      list.push({
+        id: form.category,
+        label: `${form.category} (нет в списке)`,
+        description: "Такой категории больше нет в настройках — выберите актуальную.",
+      });
+    }
+    return list;
+  }, [categories, form.category]);
+  const currentCategoryInfo = categoryOptions.find((item) => item.id === form.category);
 
   /* -------------------------------- render ------------------------------- */
 
@@ -290,14 +354,14 @@ export function AdminPortfolio() {
           {(
             [
               { value: "all" as const, label: "Все", count: portfolio.length },
-              ...CATEGORY_ORDER.map((value) => ({
-                value,
-                label: CATEGORIES[value].label,
-                count: counts[value],
+              ...categories.map((item) => ({
+                value: item.id,
+                label: item.label,
+                count: counts[item.id] ?? 0,
               })),
             ] as const
           ).map((chip) => {
-            const active = category === chip.value;
+            const active = activeCategory === chip.value;
             return (
               <button
                 key={chip.value}
@@ -328,7 +392,7 @@ export function AdminPortfolio() {
 
       <p className="mt-4 text-xs text-muted">
         Показано: {filtered.length} из {totalLabel}
-        {category !== "all" ? ` · категория «${CATEGORIES[category].label}»` : ""}
+        {activeCategory !== "all" ? ` · категория «${categoryLabel(categories, activeCategory)}»` : ""}
       </p>
 
       {/* Список работ */}
@@ -381,7 +445,7 @@ export function AdminPortfolio() {
                   className="h-full w-full object-cover"
                 />
                 <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-                  {CATEGORIES[item.category]?.label ?? item.category}
+                  {categoryLabel(categories, item.category)}
                 </span>
                 {item.price !== null ? (
                   <span className="absolute bottom-3 right-3 rounded-full bg-accent px-3 py-1 text-xs font-bold text-[#141414] shadow-lime">
@@ -400,19 +464,31 @@ export function AdminPortfolio() {
                   {item.price !== null ? `Цена: ${formatPrice(item.price)}` : "Цена по запросу"}
                   {item.created_at ? ` · ${formatDate(item.created_at)}` : ""}
                 </p>
-                <div className="mt-4 flex gap-2 border-t border-line pt-3">
-                  <Button variant="outline" size="sm" className="flex-1" onClick={() => openEdit(item)}>
-                    <Pencil className="h-4 w-4" aria-hidden="true" />
-                    Изменить
-                  </Button>
+                <div className="mt-4 flex flex-col gap-2 border-t border-line pt-3">
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" className="flex-1" onClick={() => openEdit(item)}>
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                      Изменить
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => setDeleteTarget(item)}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      Удалить
+                    </Button>
+                  </div>
                   <Button
-                    variant="danger"
+                    variant="outline"
                     size="sm"
-                    className="flex-1"
-                    onClick={() => setDeleteTarget(item)}
+                    className="w-full"
+                    onClick={() => openMove(item)}
+                    disabled={categories.filter((entry) => entry.id !== item.category).length === 0}
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    Удалить
+                    <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
+                    Перенести в другую категорию
                   </Button>
                 </div>
               </div>
@@ -617,14 +693,16 @@ export function AdminPortfolio() {
                 }
                 className="field appearance-none bg-bg"
               >
-                {CATEGORY_ORDER.map((value) => (
-                  <option key={value} value={value}>
-                    {CATEGORIES[value].label}
+                {categoryOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
                   </option>
                 ))}
               </select>
               <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                {CATEGORIES[form.category].description}.
+                {currentCategoryInfo?.description
+                  ? `${currentCategoryInfo.description}.`
+                  : "Описание категории можно изменить в разделе «Категории»."}
               </p>
             </div>
           </div>
@@ -698,6 +776,72 @@ export function AdminPortfolio() {
         </div>
       </Modal>
 
+      {/* --------------------------- Перенос работы --------------------------- */}
+      <Modal open={Boolean(moveTarget)} onClose={closeMove} size="md" title="Перенести работу">
+        <div className="p-5 sm:p-6">
+          {moveTarget ? (
+            <>
+              <div className="flex items-start gap-4">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary dark:bg-accent/10 dark:text-accent">
+                  <ArrowRightLeft className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm leading-relaxed text-fg">
+                    Работа <span className="font-semibold">«{moveTarget.title}»</span> сейчас в
+                    категории <span className="font-semibold">«{moveCurrentLabel}»</span>.
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                    Фото и описание останутся прежними — изменится только категория, и работа сразу
+                    появится в новом фильтре на сайте.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <label htmlFor="work-move-category" className="label">
+                  Куда перенести
+                </label>
+                <select
+                  id="work-move-category"
+                  value={moveTo}
+                  onChange={(event) => setMoveTo(event.target.value)}
+                  disabled={moving}
+                  className="field appearance-none bg-bg"
+                >
+                  {moveOptions.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                  {moveTo === moveTarget.category
+                    ? "Выберите другую категорию."
+                    : `После переноса работа окажется в разделе «Портфолио» → «${categoryLabel(categories, moveTo)}».`}
+                </p>
+              </div>
+            </>
+          ) : null}
+
+          <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-line pt-5 sm:flex-row sm:justify-end">
+            <Button variant="outline" onClick={closeMove} disabled={moving} className="w-full sm:w-auto">
+              Отмена
+            </Button>
+            <Button
+              onClick={confirmMove}
+              disabled={moving || !moveTo || !moveTarget || moveTo === moveTarget.category}
+              className="w-full sm:w-auto"
+            >
+              {moving ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
+              )}
+              {moving ? "Переносим…" : "Перенести работу"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

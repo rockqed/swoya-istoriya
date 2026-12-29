@@ -45,7 +45,7 @@ npm run dev
 | --- | --- | --- |
 | Главная | `/` | Первый экран, цифры студии, направления, этапы работы, последние работы, призыв к действию |
 | Услуги | `/uslugi` | Машинная вышивка, корпоративная вышивка и мерч, пошив изделий — с примерами и галереями |
-| Портфолио | `/portfolio` | Фильтры по 11 категориям (Худи, Футболки, Халаты, Полотенца, Парные, Подушки, Фартуки, Логотипы, Игрушки и метрики, Шопперы, Вышивка по фото), карточка работы в модальном окне |
+| Портфолио | `/portfolio` | Фильтры по категориям (стартовый набор из 11: Худи, Футболки, Халаты, Полотенца, Парные, Подушки, Фартуки, Логотипы, Игрушки и метрики, Шопперы, Вышивка по фото; список настраивается в `settings`), карточка работы в модальном окне |
 | Калькулятор | `/kalkulyator` | 5 шагов → предварительный диапазон стоимости, разбивка по формуле, готовый текст заказа, кнопки «Скопировать текст» и «Написать во ВКонтакте» |
 | О нас | `/o-nas` | Основатель Ирина, история студии, фото мастерской, принципы |
 | FAQ | `/faq` | Вопросы и ответы (аккордеон) |
@@ -121,9 +121,9 @@ npm run dev
 ## Данные и Supabase
 
 - **Таблицы:** `portfolio` (работы), `pricing` (цены и коэффициенты), `settings` (настройки
-  калькулятора), `faq`, `reviews`. Полная схема, RLS-политики, bucket `portfolio-images` и
-  стартовые данные — в [`supabase/schema.sql`](supabase/schema.sql). Скрипт можно запускать
-  повторно: он не ломает существующие данные.
+  калькулятора и категории портфолио), `faq`, `reviews`. Полная схема, RLS-политики, bucket
+  `portfolio-images` и стартовые данные — в [`supabase/schema.sql`](supabase/schema.sql). Скрипт
+  можно запускать повторно: он не ломает существующие данные.
 - **Доступ:** чтение открыто всем (публичная витрина), запись разрешена только авторизованным
   пользователям по RLS-политикам; самостоятельная регистрация в Supabase отключена. Фото хранятся
   в публичном bucket `portfolio-images` (`portfolio/{uuid}.webp`, JPG/PNG сжимаются в WebP до
@@ -132,17 +132,22 @@ npm run dev
 
 | Таблица | Колонки |
 | --- | --- |
-| `portfolio` | `id` (uuid), `title`, `description`, `price` (int, может быть null), `category` — одна из 11: `hoodies`, `tshirts`, `robes`, `towels`, `paired`, `pillows`, `aprons`, `logos`, `toys-metrics`, `shoppers`, `photo-embroidery`, `image_url`, `created_at` |
+| `portfolio` | `id` (uuid), `title`, `description`, `price` (int, может быть null), `category` (id категории из `settings`, например `hoodies`, `custom-caps`), `image_url`, `created_at` |
 | `pricing` | `item_type` (PK: `tshirt`, `hoodie`, `towel`, `robe`, `pillow`, `metric`, `patch`, `custom`), `base_price`, `price_per_cm2`, `complexity_simple`, `complexity_medium`, `complexity_complex`, `sewing_price`, `updated_at` |
-| `settings` | `key` (PK, у калькулятора — `calculator`), `value` (jsonb: `{ "rounding": 10, "minPrice": 0 }`), `updated_at` |
+| `settings` | `key` (PK: `calculator` → `{ "rounding": 10, "minPrice": 0 }`; `portfolio_categories` → массив `{ "id", "label", "description" }` в порядке показа), `value` (jsonb), `updated_at` |
 | `faq` | `id` (uuid), `question`, `answer`, `sort_order`, `created_at` |
 | `reviews` | `id` (uuid), `author`, `text`, `rating` (1–5), `source`, `created_at` |
 | Storage `portfolio-images` | публичный bucket; файлы `portfolio/{uuid}.webp` |
 
-Категории портфолио совпадают с папками `photos/portfolio/` (`01-hoodies` … `11-photo-embroidery`)
-и заданы в `src/config/catalog.ts` (`CATEGORY_ORDER`, `CATEGORIES`) и в CHECK-ограничении таблицы
-`portfolio`. Одна работа = одна карточка с одним фото. При замене фото или удалении работы старый
-файл удаляется из bucket.
+Категории портфолио не зашиты в код: список и порядок хранятся в `settings` (`portfolio_categories`),
+стартовый набор из 11 категорий задан в `src/config/catalog.ts` (`DEFAULT_CATEGORIES`) и в
+`supabase/schema.sql`. В панели управления категории можно добавлять, переименовывать, удалять и
+менять местами (стрелками — на любом устройстве, перетаскиванием — на компьютере); `id` новой
+категории создаётся автоматически из названия (латиница, цифры, дефис). Работы можно переносить
+между категориями: кнопкой «Перенести в другую категорию» у работы, кнопкой переноса в строке
+категории (сразу все её работы) или при удалении категории с работами — без переноса удалить её
+нельзя. Одна работа = одна карточка с одним фото. При замене фото или удалении работы старый файл
+удаляется из bucket.
 
 - Пока в портфолио нет работ, страницы показывают аккуратную заглушку; демо-работы в базу не
   переносятся.
@@ -211,9 +216,11 @@ swoya-istoriya/
 │  │  ├─ layout.tsx          # корневой layout: метаданные, тема, JSON-LD, провайдеры
 │  │  ├─ not-found.tsx       # страница 404
 │  │  ├─ robots.ts
-│  │  └─ (site)/             # публичные страницы: /, /uslugi, /portfolio, /kalkulyator,
-│  │                         #   /o-nas, /faq, /otzyvy, /kontakty
+│  │  ├─ (site)/             # публичные страницы: /, /uslugi, /portfolio, /kalkulyator,
+│  │  │                     #   /o-nas, /faq, /otzyvy, /kontakty
+│  │  └─ admin/              # панель управления: portfolio, categories, prices, faq, reviews, login
 │  ├─ components/
+│  │  ├─ admin/              # AdminShell, AdminCategories, AdminPortfolio, AdminPrices и др.
 │  │  ├─ calculator/         # CalculatorView (5 шагов + результат), ProductMockup (схема изделия)
 │  │  ├─ home/HomeView.tsx
 │  │  ├─ layout/             # Header, MobileMenu, Footer, Logo, ThemeToggle
@@ -221,8 +228,8 @@ swoya-istoriya/
 │  │  ├─ portfolio/          # PortfolioView, PortfolioCard, PortfolioModal
 │  │  ├─ providers/          # AppProviders, DataProvider, AuthProvider, ToastProvider
 │  │  └─ ui/                 # Button, Modal, Accordion, Reveal, SocialIcons и др.
-│  ├─ config/                # site.ts (контакты), catalog.ts (изделия, категории), nav.ts
-│  ├─ lib/                   # calculator.ts (формула), image.ts, utils.ts,
+│  ├─ config/                # site.ts (контакты), catalog.ts (изделия, стартовые категории), nav.ts
+│  ├─ lib/                   # calculator.ts (формула), categories.ts (категории), image.ts, utils.ts,
 │  │                         #   data/seed.ts (значения по умолчанию), supabase/client.ts
 │  └─ types/index.ts
 ├─ supabase/schema.sql       # SQL для Supabase: таблицы, RLS, Storage, стартовые данные
