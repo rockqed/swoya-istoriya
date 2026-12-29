@@ -1,0 +1,327 @@
+-- ============================================================================
+--  «Своя история» — схема базы данных Supabase
+--  Выполните этот файл целиком в Supabase → SQL Editor → New query → Run.
+--  Скрипт безопасно запускать повторно (идемпотентный).
+--
+--  Что создаётся:
+--    • таблицы portfolio, pricing, settings, faq, reviews
+--    • RLS: чтение — всем, запись — только авторизованному администратору
+--    • bucket portfolio-images (публичный, до 5 МБ, jpg/png/webp) и политики
+--    • стартовые цены, настройки калькулятора и вопросы FAQ
+--
+--  Категории портфолио (11) совпадают с папками photos/portfolio/:
+--    hoodies, tshirts, robes, towels, paired, pillows, aprons, logos,
+--    toys-metrics, shoppers, photo-embroidery
+--
+--  После выполнения:
+--    1) Authentication → Users → Add user → Create new user (email + пароль,
+--       включить Auto Confirm User). Email — свой; логин в админке "rockqed"
+--       сопоставляется с ним через NEXT_PUBLIC_ADMIN_EMAIL.
+--    2) Authentication → Providers / Sign In → выключить «Allow new users
+--       to sign up»: посторонние не должны иметь возможности зарегистрироваться.
+--    3) Впишите NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_ANON_KEY
+--       в .env.local (или в переменные сборки) и пересоберите сайт.
+-- ============================================================================
+
+create extension if not exists "pgcrypto";
+
+-- ----------------------------------------------------------------------------
+--  Таблицы
+-- ----------------------------------------------------------------------------
+
+create table if not exists public.portfolio (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null check (char_length(title) between 1 and 160),
+  description text not null default '',
+  price       integer check (price is null or price >= 0),
+  category    text not null check (category in (
+                'hoodies', 'tshirts', 'robes', 'towels', 'paired', 'pillows',
+                'aprons', 'logos', 'toys-metrics', 'shoppers', 'photo-embroidery'
+              )),
+  image_url   text not null,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists portfolio_created_at_idx on public.portfolio (created_at desc);
+create index if not exists portfolio_category_idx on public.portfolio (category);
+
+-- Миграция, если таблица уже была создана со старыми демо-категориями
+-- (gift / corporate / kids / auto / patch): переносим их в новые значения
+-- и пересоздаём CHECK-ограничение. На новой базе — no-op.
+alter table public.portfolio drop constraint if exists portfolio_category_check;
+update public.portfolio
+   set category = case category
+     when 'gift'      then 'robes'
+     when 'corporate' then 'logos'
+     when 'kids'      then 'toys-metrics'
+     when 'auto'      then 'pillows'
+     when 'patch'     then 'logos'
+     else category
+   end
+ where category in ('gift', 'corporate', 'kids', 'auto', 'patch');
+alter table public.portfolio
+  add constraint portfolio_category_check check (category in (
+    'hoodies', 'tshirts', 'robes', 'towels', 'paired', 'pillows',
+    'aprons', 'logos', 'toys-metrics', 'shoppers', 'photo-embroidery'
+  ));
+
+create table if not exists public.pricing (
+  item_type          text primary key
+                     check (item_type in ('tshirt', 'hoodie', 'towel', 'robe', 'pillow', 'metric', 'patch', 'custom')),
+  base_price         integer not null default 0 check (base_price >= 0),
+  price_per_cm2      numeric(10, 2) not null default 8 check (price_per_cm2 >= 0),
+  complexity_simple  numeric(6, 2) not null default 1.0 check (complexity_simple > 0),
+  complexity_medium  numeric(6, 2) not null default 1.3 check (complexity_medium > 0),
+  complexity_complex numeric(6, 2) not null default 1.8 check (complexity_complex > 0),
+  sewing_price       integer not null default 0 check (sewing_price >= 0),
+  updated_at         timestamptz not null default now()
+);
+
+create table if not exists public.settings (
+  key        text primary key,
+  value      jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.faq (
+  id         uuid primary key default gen_random_uuid(),
+  question   text not null check (char_length(question) > 0),
+  answer     text not null check (char_length(answer) > 0),
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists faq_sort_order_idx on public.faq (sort_order);
+
+create table if not exists public.reviews (
+  id         uuid primary key default gen_random_uuid(),
+  author     text not null check (char_length(author) > 0),
+  text       text not null check (char_length(text) > 0),
+  rating     integer not null default 5 check (rating between 1 and 5),
+  source     text not null default 'Покупатель',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists reviews_created_at_idx on public.reviews (created_at desc);
+
+-- Автообновление updated_at
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists pricing_set_updated_at on public.pricing;
+create trigger pricing_set_updated_at
+  before update on public.pricing
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists settings_set_updated_at on public.settings;
+create trigger settings_set_updated_at
+  before update on public.settings
+  for each row execute function public.set_updated_at();
+
+-- ----------------------------------------------------------------------------
+--  Права на таблицы (на случай, если в проекте выключено авто-предоставление
+--  доступа к новым таблицам): читать — anon и authenticated, менять — только
+--  authenticated. Что именно можно менять, дополнительно ограничивает RLS ниже.
+-- ----------------------------------------------------------------------------
+
+grant usage on schema public to anon, authenticated;
+
+grant select on public.portfolio, public.pricing, public.settings, public.faq, public.reviews
+  to anon, authenticated;
+grant insert, update, delete on public.portfolio, public.pricing, public.settings, public.faq, public.reviews
+  to authenticated;
+
+-- ----------------------------------------------------------------------------
+--  Row Level Security: читают все, меняет только вошедший администратор
+-- ----------------------------------------------------------------------------
+
+alter table public.portfolio enable row level security;
+alter table public.pricing   enable row level security;
+alter table public.settings  enable row level security;
+alter table public.faq       enable row level security;
+alter table public.reviews   enable row level security;
+
+-- portfolio
+drop policy if exists "portfolio_public_read" on public.portfolio;
+create policy "portfolio_public_read" on public.portfolio
+  for select to anon, authenticated using (true);
+
+drop policy if exists "portfolio_admin_insert" on public.portfolio;
+create policy "portfolio_admin_insert" on public.portfolio
+  for insert to authenticated with check (true);
+
+drop policy if exists "portfolio_admin_update" on public.portfolio;
+create policy "portfolio_admin_update" on public.portfolio
+  for update to authenticated using (true) with check (true);
+
+drop policy if exists "portfolio_admin_delete" on public.portfolio;
+create policy "portfolio_admin_delete" on public.portfolio
+  for delete to authenticated using (true);
+
+-- pricing
+drop policy if exists "pricing_public_read" on public.pricing;
+create policy "pricing_public_read" on public.pricing
+  for select to anon, authenticated using (true);
+
+drop policy if exists "pricing_admin_insert" on public.pricing;
+create policy "pricing_admin_insert" on public.pricing
+  for insert to authenticated with check (true);
+
+drop policy if exists "pricing_admin_update" on public.pricing;
+create policy "pricing_admin_update" on public.pricing
+  for update to authenticated using (true) with check (true);
+
+drop policy if exists "pricing_admin_delete" on public.pricing;
+create policy "pricing_admin_delete" on public.pricing
+  for delete to authenticated using (true);
+
+-- settings
+drop policy if exists "settings_public_read" on public.settings;
+create policy "settings_public_read" on public.settings
+  for select to anon, authenticated using (true);
+
+drop policy if exists "settings_admin_insert" on public.settings;
+create policy "settings_admin_insert" on public.settings
+  for insert to authenticated with check (true);
+
+drop policy if exists "settings_admin_update" on public.settings;
+create policy "settings_admin_update" on public.settings
+  for update to authenticated using (true) with check (true);
+
+drop policy if exists "settings_admin_delete" on public.settings;
+create policy "settings_admin_delete" on public.settings
+  for delete to authenticated using (true);
+
+-- faq
+drop policy if exists "faq_public_read" on public.faq;
+create policy "faq_public_read" on public.faq
+  for select to anon, authenticated using (true);
+
+drop policy if exists "faq_admin_insert" on public.faq;
+create policy "faq_admin_insert" on public.faq
+  for insert to authenticated with check (true);
+
+drop policy if exists "faq_admin_update" on public.faq;
+create policy "faq_admin_update" on public.faq
+  for update to authenticated using (true) with check (true);
+
+drop policy if exists "faq_admin_delete" on public.faq;
+create policy "faq_admin_delete" on public.faq
+  for delete to authenticated using (true);
+
+-- reviews
+drop policy if exists "reviews_public_read" on public.reviews;
+create policy "reviews_public_read" on public.reviews
+  for select to anon, authenticated using (true);
+
+drop policy if exists "reviews_admin_insert" on public.reviews;
+create policy "reviews_admin_insert" on public.reviews
+  for insert to authenticated with check (true);
+
+drop policy if exists "reviews_admin_update" on public.reviews;
+create policy "reviews_admin_update" on public.reviews
+  for update to authenticated using (true) with check (true);
+
+drop policy if exists "reviews_admin_delete" on public.reviews;
+create policy "reviews_admin_delete" on public.reviews
+  for delete to authenticated using (true);
+
+-- ----------------------------------------------------------------------------
+--  Storage: публичный bucket portfolio-images
+--  Файлы: portfolio/{uuid}.webp, до 5 МБ, только jpg / png / webp
+-- ----------------------------------------------------------------------------
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'portfolio-images',
+  'portfolio-images',
+  true,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+-- Чтение объекта (публичный bucket отдаёт файлы по public URL; политика нужна для листинга/API)
+drop policy if exists "portfolio_images_public_read" on storage.objects;
+create policy "portfolio_images_public_read" on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'portfolio-images');
+
+-- Загружать, заменять и удалять файлы может только авторизованный администратор
+drop policy if exists "portfolio_images_admin_insert" on storage.objects;
+create policy "portfolio_images_admin_insert" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'portfolio-images');
+
+drop policy if exists "portfolio_images_admin_update" on storage.objects;
+create policy "portfolio_images_admin_update" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'portfolio-images')
+  with check (bucket_id = 'portfolio-images');
+
+drop policy if exists "portfolio_images_admin_delete" on storage.objects;
+create policy "portfolio_images_admin_delete" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'portfolio-images');
+
+-- ----------------------------------------------------------------------------
+--  Стартовые данные
+-- ----------------------------------------------------------------------------
+
+-- Цены и коэффициенты (совпадают с демо-режимом; существующие строки не трогаем)
+insert into public.pricing
+  (item_type, base_price, price_per_cm2, complexity_simple, complexity_medium, complexity_complex, sewing_price)
+values
+  ('tshirt',  0,   8, 1.0, 1.3, 1.8, 800),
+  ('hoodie',  500, 8, 1.0, 1.3, 1.8, 1800),
+  ('towel',   300, 8, 1.0, 1.3, 1.8, 500),
+  ('robe',    800, 8, 1.0, 1.3, 1.8, 1600),
+  ('pillow',  400, 8, 1.0, 1.3, 1.8, 700),
+  ('metric',  600, 8, 1.0, 1.3, 1.8, 800),
+  ('patch',   200, 8, 1.0, 1.3, 1.8, 150),
+  ('custom',  0,   8, 1.0, 1.3, 1.8, 0)
+on conflict (item_type) do nothing;
+
+-- Общие настройки калькулятора: округление вверх до 10 ₽, без минимальной суммы
+insert into public.settings (key, value)
+values ('calculator', '{"rounding": 10, "minPrice": 0}'::jsonb)
+on conflict (key) do nothing;
+
+-- Стартовый FAQ (добавляется, только если таблица faq пуста)
+insert into public.faq (question, answer, sort_order)
+select v.question, v.answer, v.sort_order
+from (
+  values
+    (1, 'Как оформить заказ на вышивку?',
+     'Выберите параметры в калькуляторе, скопируйте готовый текст заказа и напишите нам во ВКонтакте или позвоните. Можно также прийти в студию в ТЦ «Фестиваль» — обсудим макет, материалы и сроки.'),
+    (2, 'Сколько стоит вышивка?',
+     'Стоимость зависит от изделия, размера вышивки и сложности рисунка. Примерную сумму можно рассчитать в калькуляторе, а точную мы подтвердим после просмотра макета.'),
+    (3, 'Можно ли принести своё изделие?',
+     'Да, приносите свою вещь — подберём расположение вышивки и согласуем макет. Если подходящего изделия нет, поможем с пошивом под вышивку.'),
+    (4, 'Есть ли доставка по России?',
+     'Да, отправляем готовые заказы по всей России. Способ и стоимость доставки зависят от города — уточним при оформлении заказа.'),
+    (5, 'Сколько времени занимает изготовление?',
+     'Срок зависит от объёма работы и загрузки студии. Небольшую вышивку обычно делаем быстро, точный срок назовём после согласования макета.')
+) as v(sort_order, question, answer)
+where not exists (select 1 from public.faq);
+
+-- Портфолио и отзывы в Supabase специально не заполняются:
+-- реальные работы и отзывы вы добавите через панель управления (/admin).
+-- Демо-иллюстрации лежат только в проекте (public/demo) и в базу не переносятся.
+
+-- ----------------------------------------------------------------------------
+--  Готово! Проверка:
+--    select * from public.pricing order by item_type;
+--    select * from public.settings;
+--    select * from storage.buckets where id = 'portfolio-images';
+-- ----------------------------------------------------------------------------

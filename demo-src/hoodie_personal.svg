@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E7DCFA"/><stop offset="1" stop-color="#F8F2FF"/></linearGradient>
+    <radialGradient id="glowA" cx="0.16" cy="0.12" r="0.62"><stop offset="0" stop-color="#7B2CBF" stop-opacity="0.55"/><stop offset="1" stop-color="#7B2CBF" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowB" cx="0.88" cy="0.9" r="0.56"><stop offset="0" stop-color="#B5E74D" stop-opacity="0.38"/><stop offset="1" stop-color="#B5E74D" stop-opacity="0"/></radialGradient>
+    <pattern id="pat" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M20 20 l12 12 M32 20 l-12 12" fill="none" stroke="#2A1740" stroke-width="3.5" stroke-linecap="round" opacity="0.08"/>
+    </pattern>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="175%"><feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#140824" flood-opacity="0.3"/></filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="175%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#140824" flood-opacity="0.22"/></filter>
+    <filter id="blur"><feGaussianBlur stdDeviation="34"/></filter>
+    
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <rect width="1200" height="900" fill="url(#glowA)"/>
+  <rect width="1200" height="900" fill="url(#glowB)"/>
+  <rect width="1200" height="900" fill="url(#pat)"/>
+  
+  <ellipse cx="600" cy="812" rx="300" ry="32" fill="#160A26" opacity="0.26" filter="url(#blur)"/>
+  <circle cx="970" cy="220" r="80" fill="#B5E74D" opacity=".45"/>
+  <g filter="url(#shadow)">
+    <rect x="286" y="312" width="142" height="424" rx="66" fill="#1C1B22" transform="rotate(16 357 524)"/>
+    <rect x="772" y="312" width="142" height="424" rx="66" fill="#1C1B22" transform="rotate(-16 843 524)"/>
+    <rect x="300" y="672" width="118" height="38" rx="18" fill="#B5E74D" transform="rotate(16 357 524)"/>
+    <rect x="782" y="672" width="118" height="38" rx="18" fill="#B5E74D" transform="rotate(-16 843 524)"/>
+    <rect x="400" y="288" width="400" height="500" rx="84" fill="#1C1B22"/>
+    <rect x="400" y="734" width="400" height="54" rx="26" fill="#131218"/>
+    <path d="M468 302 C468 186 528 134 600 134 C672 134 732 186 732 302 C700 346 500 346 468 302 Z" fill="#262530"/>
+    <ellipse cx="600" cy="292" rx="76" ry="88" fill="#131218"/>
+    <path d="M566 332 C562 392 560 428 564 468" stroke="#B5E74D" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <path d="M634 332 C638 392 640 428 636 468" stroke="#B5E74D" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <path d="M480 642 L720 642 L746 744 L454 744 Z" fill="#24232C" stroke="#302F3B" stroke-width="3"/>
+  </g>
+  <g>
+    <g transform="translate(618 452) scale(1.15)">
+    <rect x="-20" y="-24" width="40" height="48" rx="10" fill="#7B2CBF"/>
+    <path d="M-14 -14 L14 4 M-14 0 L14 18 M-14 14 L8 28" stroke="#B5E74D" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <rect x="-30" y="-36" width="60" height="14" rx="7" fill="#FFF7EA"/>
+    <rect x="-30" y="22" width="60" height="14" rx="7" fill="#FFF7EA"/>
+  </g>
+    <path transform="translate(558 462) scale(1.15)" d="M0 12 C-4 4 -18 -2 -18 -14 C-18 -26 -4 -28 0 -17 C4 -28 18 -26 18 -14 C18 -2 4 4 0 12 Z" fill="#A45CDD"/>
+    <polygon points="668.0,388.0 670.6,394.4 677.5,394.9 672.3,399.4 673.9,406.1 668.0,402.5 662.1,406.1 663.7,399.4 658.5,394.9 665.4,394.4" fill="#B5E74D" opacity="1"/>
+    <polygon points="536.0,396.0 538.1,401.1 543.6,401.5 539.4,405.1 540.7,410.5 536.0,407.6 531.3,410.5 532.6,405.1 528.4,401.5 533.9,401.1" fill="#A45CDD" opacity="1"/>
+    <path d="M500 520 C540 540 660 540 700 520" stroke="#B5E74D" stroke-width="4" stroke-dasharray="9 8" fill="none" stroke-linecap="round" opacity=".65"/>
+  </g>
+  <polygon points="180.0,230.0 185.3,242.7 199.0,243.8 188.6,252.8 191.8,266.2 180.0,259.0 168.2,266.2 171.4,252.8 161.0,243.8 174.7,242.7" fill="#7B2CBF" opacity="0.75"/>
+  <polygon points="1020.0,544.0 1024.2,554.2 1035.2,555.1 1026.8,562.2 1029.4,572.9 1020.0,567.2 1010.6,572.9 1013.2,562.2 1004.8,555.1 1015.8,554.2" fill="#98CC32" opacity="0.9"/>
+  <polygon points="990.0,310.0 992.6,316.4 999.5,316.9 994.3,321.4 995.9,328.1 990.0,324.5 984.1,328.1 985.7,321.4 980.5,316.9 987.4,316.4" fill="#7B2CBF" opacity="0.5"/>
+</svg>

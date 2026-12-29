@@ -1,0 +1,37 @@
+{
+  "name": "swoya-istoriya",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/generate-sitemap.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/generate-sitemap.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "sitemap": "node scripts/generate-sitemap.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/comfortaa": "^6.0.1",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "clsx": "^2.1.1",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.96.0",
+    "next": "14.2.35",
+    "react": "^18",
+    "react-dom": "^18",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "eslint": "^8",
+    "eslint-config-next": "14.2.35",
+    "postcss": "^8",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5"
+  }
+}
