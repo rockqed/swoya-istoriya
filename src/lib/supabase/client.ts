@@ -3,14 +3,12 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
-
 let browserClient: SupabaseClient | null = null;
 
-/** Клиент Supabase создаётся только в браузере и только если заданы ключи. */
+/** Клиент Supabase создаётся только в браузере. */
 export function getSupabase(): SupabaseClient {
-  if (!isSupabaseConfigured) {
-    throw new Error("Supabase не настроен: заполните NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_ANON_KEY в .env.local");
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error("Подключение к Supabase не настроено.");
   }
   if (!browserClient) {
     browserClient = createClient(supabaseUrl, supabaseAnonKey, {

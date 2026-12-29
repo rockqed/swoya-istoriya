@@ -56,7 +56,7 @@ export interface CompressOptions {
 
 /**
  * Сжимает изображение в WebP и ограничивает размер стороны (по умолчанию 1200px).
- * Используется и для Supabase Storage, и для демо-режима (localStorage).
+ * Используется перед загрузкой фото в Supabase Storage.
  */
 export async function compressImage(file: File, options: CompressOptions = {}): Promise<File> {
   const maxSize = options.maxSize ?? 1200;

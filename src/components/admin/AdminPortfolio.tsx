@@ -4,11 +4,9 @@ import { useMemo, useRef, useState, type DragEvent, type FormEvent } from "react
 import {
   CloudUpload,
   ImagePlus,
-  Info,
   Loader2,
   Pencil,
   Plus,
-  RotateCcw,
   Search,
   Trash2,
   TriangleAlert,
@@ -26,14 +24,6 @@ import {
 } from "@/lib/image";
 import { cn, formatDate, formatPrice, plural, safeNumber, withBase } from "@/lib/utils";
 import type { Category, PortfolioItem } from "@/types";
-
-const DEMO_KEYS = [
-  "si_demo_portfolio_v1",
-  "si_demo_pricing_v1",
-  "si_demo_settings_v1",
-  "si_demo_faq_v1",
-  "si_demo_reviews_v1",
-] as const;
 
 interface FormState {
   id: string | null;
@@ -71,8 +61,6 @@ export function AdminPortfolio() {
   const {
     portfolio,
     loading,
-    mode,
-    refresh,
     uploadPortfolioImage,
     createPortfolio,
     updatePortfolio,
@@ -92,9 +80,6 @@ export function AdminPortfolio() {
 
   const [deleteTarget, setDeleteTarget] = useState<PortfolioItem | null>(null);
   const [deleting, setDeleting] = useState(false);
-
-  const [resetOpen, setResetOpen] = useState(false);
-  const [resetting, setResetting] = useState(false);
 
   const counts = useMemo(() => {
     const result = Object.fromEntries(CATEGORY_ORDER.map((id) => [id, 0])) as Record<Category, number>;
@@ -263,25 +248,6 @@ export function AdminPortfolio() {
     }
   }
 
-  /* ----------------------------- reset demo ------------------------------ */
-
-  async function confirmReset() {
-    if (resetting) return;
-    setResetting(true);
-    try {
-      for (const key of DEMO_KEYS) {
-        window.localStorage.removeItem(key);
-      }
-      await refresh();
-      toast("Демо-данные сброшены к исходным", "success");
-      setResetOpen(false);
-    } catch (error) {
-      toast(errorText(error, "Не удалось сбросить демо-данные."), "error");
-    } finally {
-      setResetting(false);
-    }
-  }
-
   const preview = form.previewUrl ?? (form.existingImageUrl ? withBase(form.existingImageUrl) : null);
   const totalLabel = `${portfolio.length} ${plural(portfolio.length, "работа", "работы", "работ")}`;
 
@@ -303,28 +269,6 @@ export function AdminPortfolio() {
           Добавить работу
         </Button>
       </div>
-
-      {mode === "demo" ? (
-        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3.5 text-sm leading-relaxed sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-start gap-2.5">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
-            <span>
-              <span className="font-semibold text-fg">Демо-режим.</span> Работы, цены и отзывы
-              сохраняются только в этом браузере (localStorage). Чтобы изменения увидели
-              посетители сайта, подключите Supabase — инструкция в README.
-            </span>
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0"
-            onClick={() => setResetOpen(true)}
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Сбросить демо-данные
-          </Button>
-        </div>
-      ) : null}
 
       {/* Поиск и фильтры */}
       <div className="mt-6 space-y-3">
@@ -728,9 +672,7 @@ export function AdminPortfolio() {
                   сайта. Это действие нельзя отменить.
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                  {mode === "demo"
-                    ? "В демо-режиме работа удаляется только из этого браузера."
-                    : "Фото также удалится из хранилища Supabase."}
+                  Фото также удалится из хранилища Supabase.
                 </p>
               </div>
             </div>
@@ -756,40 +698,6 @@ export function AdminPortfolio() {
         </div>
       </Modal>
 
-      {/* ----------------------- Сброс демо-данных --------------------------- */}
-      <Modal
-        open={resetOpen}
-        onClose={() => {
-          if (!resetting) setResetOpen(false);
-        }}
-        size="md"
-        title="Сбросить демо-данные?"
-      >
-        <div className="p-5 sm:p-6">
-          <p className="text-sm leading-relaxed text-fg">
-            Все изменения в этом браузере будут потеряны: портфолио, цены и формулы, FAQ и отзывы
-            вернутся к исходным демо-данным. Работы, которые вы добавляли, исчезнут.
-          </p>
-          <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
-            <Button
-              variant="outline"
-              onClick={() => setResetOpen(false)}
-              disabled={resetting}
-              className="w-full sm:w-auto"
-            >
-              Отмена
-            </Button>
-            <Button variant="danger" onClick={confirmReset} disabled={resetting} className="w-full sm:w-auto">
-              {resetting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              )}
-              {resetting ? "Сбрасываем…" : "Сбросить"}
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

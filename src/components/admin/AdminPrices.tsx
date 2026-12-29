@@ -219,7 +219,7 @@ function NumberField({ id, label, value, onChange, suffix, decimals = 0, hint, c
 /* -------------------------------- main ---------------------------------- */
 
 export function AdminPrices() {
-  const { pricing, settings: savedSettings, loading, mode, savePricing } = useData();
+  const { pricing, settings: savedSettings, loading, savePricing } = useData();
   const { toast } = useToast();
 
   const [rows, setRows] = useState<DraftRow[]>(() => pricingToDraft(pricing));
@@ -482,9 +482,8 @@ export function AdminPrices() {
 
       <p className="mt-5 flex items-start gap-2 px-1 text-xs leading-relaxed text-muted">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary dark:text-accent" aria-hidden="true" />
-        {mode === "demo"
-          ? "Демо-режим: новые цены сохранятся только в этом браузере и сразу отобразятся в калькуляторе на сайте."
-          : "После сохранения новые цены сразу появятся в калькуляторе на сайте: они хранятся в таблицах pricing и settings в Supabase."}
+        После сохранения новые цены сразу появятся в калькуляторе на сайте: они хранятся в
+        таблицах pricing и settings в Supabase.
       </p>
 
       {/* Панель сохранения */}

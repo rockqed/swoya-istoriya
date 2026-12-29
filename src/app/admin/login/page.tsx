@@ -3,14 +3,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Eye, EyeOff, Info, Loader2, LockKeyhole, LogIn } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2, LockKeyhole, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/layout/Logo";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 
 export default function AdminLoginPage() {
-  const { user, loading, login, mode } = useAuth();
+  const { user, loading, login } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
 
@@ -80,7 +80,7 @@ export default function AdminLoginPage() {
             <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
               <div>
                 <label htmlFor="admin-login" className="label">
-                  Логин
+                  Логин или email
                 </label>
                 <input
                   id="admin-login"
@@ -92,7 +92,7 @@ export default function AdminLoginPage() {
                   required
                   value={loginValue}
                   onChange={(event) => setLoginValue(event.target.value)}
-                  placeholder={mode === "demo" ? "rockqed" : "rockqed или email"}
+                  placeholder="Логин или email"
                   className="field"
                   aria-invalid={error ? true : undefined}
                 />
@@ -150,31 +150,14 @@ export default function AdminLoginPage() {
               </Button>
             </form>
 
-            {mode === "demo" ? (
-              <div className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3.5 text-sm leading-relaxed">
-                <p className="flex items-start gap-2.5">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
-                  <span>
-                    <span className="font-semibold text-fg">Демо-режим.</span> Логин{" "}
-                    <code className="rounded bg-bg/70 px-1.5 py-0.5 font-mono text-[13px] text-fg">rockqed</code>
-                    , пароль{" "}
-                    <code className="rounded bg-bg/70 px-1.5 py-0.5 font-mono text-[13px] text-fg">123456788</code>
-                    . Данные сохраняются только в этом браузере. Перед публикацией сайта
-                    обязательно смените пароль (см. README).
-                  </span>
-                </p>
-              </div>
-            ) : (
-              <p className="mt-6 text-xs leading-relaxed text-muted">
-                Используйте логин администратора или email, указанный при подключении Supabase
-                (по умолчанию — rockqed@swoya-istoriya.ru).
-              </p>
-            )}
+            <p className="mt-6 text-xs leading-relaxed text-muted">
+              Используйте логин или email и пароль администратора, указанные при настройке доступа к
+              панели.
+            </p>
           </div>
 
           <p className="mt-5 text-center text-xs leading-relaxed text-muted">
-            Если вы забыли пароль — его можно изменить в настройках проекта (env-переменные
-            NEXT_PUBLIC_ADMIN_PASSWORD или Supabase Auth).
+            Если вы забыли пароль — его можно сбросить в панели Supabase (Authentication → Users).
           </p>
         </div>
       </main>

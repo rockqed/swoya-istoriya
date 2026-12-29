@@ -10,17 +10,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { CATEGORY_ORDER, ITEM_TYPE_ORDER } from "@/config/catalog";
+import { ITEM_TYPE_ORDER } from "@/config/catalog";
 import { defaultPricingRow } from "@/lib/calculator";
-import { compressImage, fileToDataUrl } from "@/lib/image";
-import {
-  seedFaq,
-  seedPortfolio,
-  seedPricing,
-  seedReviews,
-  seedSettings,
-} from "@/lib/data/seed";
-import { getSupabase, isSupabaseConfigured, PORTFOLIO_BUCKET } from "@/lib/supabase/client";
+import { compressImage } from "@/lib/image";
+import { seedPricing, seedSettings } from "@/lib/data/seed";
+import { getSupabase, PORTFOLIO_BUCKET } from "@/lib/supabase/client";
 import { clamp, safeNumber, uid } from "@/lib/utils";
 import type {
   Category,
@@ -31,14 +25,6 @@ import type {
   PricingItem,
   ReviewItem,
 } from "@/types";
-
-const LS = {
-  portfolio: "si_demo_portfolio_v1",
-  pricing: "si_demo_pricing_v1",
-  settings: "si_demo_settings_v1",
-  faq: "si_demo_faq_v1",
-  reviews: "si_demo_reviews_v1",
-} as const;
 
 export interface PortfolioInput {
   title: string;
@@ -63,7 +49,6 @@ export interface ReviewInput {
 }
 
 interface DataContextValue {
-  mode: "demo" | "supabase";
   loading: boolean;
   error: string | null;
   portfolio: PortfolioItem[];
@@ -89,26 +74,6 @@ export function useData(): DataContextValue {
   const ctx = useContext(DataContext);
   if (!ctx) throw new Error("useData должен использоваться внутри DataProvider");
   return ctx;
-}
-
-function readJson<T>(key: string, fallback: T): T {
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (raw === null) return fallback;
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeJson(key: string, value: unknown): void {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    throw new Error(
-      "Не удалось сохранить данные в браузере: возможно, закончилось место. Загрузите фото поменьше или очистите данные сайта.",
-    );
-  }
 }
 
 function normalizePricing(rows: PricingItem[] | null | undefined): PricingItem[] {
@@ -144,42 +109,6 @@ function errorText(error: unknown, fallback: string): string {
   return fallback;
 }
 
-/** Старые демо-категории (до перехода на реальные 11 категорий) → новые. */
-const LEGACY_DEMO_CATEGORY: Record<string, Category> = {
-  gift: "robes",
-  corporate: "logos",
-  kids: "toys-metrics",
-  auto: "pillows",
-  patch: "logos",
-};
-
-/** Приводит сохранённые в localStorage демо-работы к актуальным категориям. */
-function migrateDemoPortfolio(items: PortfolioItem[]): PortfolioItem[] {
-  let changed = false;
-  const migrated = items.map((item) => {
-    if ((CATEGORY_ORDER as string[]).includes(item.category)) return item;
-    const seed = seedPortfolio.find((s) => s.image_url === item.image_url);
-    const category = seed?.category ?? LEGACY_DEMO_CATEGORY[item.category] ?? "hoodies";
-    changed = true;
-    return { ...item, category };
-  });
-  return changed ? migrated : items;
-}
-
-function readDemoPortfolio(): PortfolioItem[] {
-  const stored = readJson<PortfolioItem[] | null>(LS.portfolio, null);
-  if (!Array.isArray(stored)) return seedPortfolio;
-  const migrated = migrateDemoPortfolio(stored);
-  if (migrated !== stored) {
-    try {
-      window.localStorage.setItem(LS.portfolio, JSON.stringify(migrated));
-    } catch {
-      // не критично: миграция повторится при следующем открытии
-    }
-  }
-  return migrated;
-}
-
 /** Путь файла в bucket portfolio-images по его публичному URL (или null). */
 function portfolioStoragePath(url: string | null | undefined): string | null {
   if (!url) return null;
@@ -206,48 +135,13 @@ async function removePortfolioFile(url: string | null | undefined): Promise<void
   }
 }
 
-function readDemoFaq(): FaqItem[] {
-  const stored = readJson<FaqItem[] | null>(LS.faq, null);
-  if (!Array.isArray(stored)) return seedFaq;
-  // Миграция старых демо-данных: раньше в ответе FAQ был указан мессенджер,
-  // которым студия не пользуется. Заменяем на актуальный канал (ВКонтакте).
-  return stored.map((item) =>
-    typeof item.answer === "string"
-      ? { ...item, answer: item.answer.replace(/напишите нам в [^,.]+,? или позвоните/i, "напишите нам во ВКонтакте или позвоните") }
-      : item,
-  );
-}
-
-function readDemoReviews(): ReviewItem[] {
-  const stored = readJson<ReviewItem[] | null>(LS.reviews, null);
-  return Array.isArray(stored) ? stored : seedReviews;
-}
-
-function readDemoPricing(): PricingItem[] {
-  return normalizePricing(readJson<PricingItem[] | null>(LS.pricing, null));
-}
-
-function readDemoSettings(): CalculatorSettings {
-  return normalizeSettings(readJson<Partial<CalculatorSettings> | null>(LS.settings, null));
-}
-
 export function DataProvider({ children }: { children: ReactNode }) {
-  const mode: "demo" | "supabase" = isSupabaseConfigured ? "supabase" : "demo";
-
-  const [portfolio, setPortfolio] = useState<PortfolioItem[]>(() =>
-    isSupabaseConfigured ? [] : seedPortfolio,
-  );
-  const [pricing, setPricing] = useState<PricingItem[]>(() =>
-    isSupabaseConfigured ? seedPricing() : seedPricing(),
-  );
-  const [settings, setSettings] = useState<CalculatorSettings>(() =>
-    isSupabaseConfigured ? seedSettings : seedSettings,
-  );
-  const [faq, setFaq] = useState<FaqItem[]>(() => (isSupabaseConfigured ? [] : seedFaq));
-  const [reviews, setReviews] = useState<ReviewItem[]>(() =>
-    isSupabaseConfigured ? [] : seedReviews,
-  );
-  const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+  const [portfolio, setPortfolio] = useState<PortfolioItem[]>([]);
+  const [pricing, setPricing] = useState<PricingItem[]>(() => seedPricing());
+  const [settings, setSettings] = useState<CalculatorSettings>(() => seedSettings);
+  const [faq, setFaq] = useState<FaqItem[]>([]);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
 
@@ -258,22 +152,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const loadDemo = useCallback(() => {
-    if (!mounted.current) return;
-    setPortfolio(readDemoPortfolio());
-    setPricing(readDemoPricing());
-    setSettings(readDemoSettings());
-    setFaq(readDemoFaq());
-    setReviews(readDemoReviews());
-    setLoading(false);
-    setError(null);
-  }, []);
-
   const refresh = useCallback(async () => {
-    if (!isSupabaseConfigured) {
-      loadDemo();
-      return;
-    }
     try {
       const supabase = getSupabase();
       const [portfolioRes, pricingRes, settingsRes, faqRes, reviewsRes] = await Promise.all([
@@ -308,17 +187,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     } finally {
       if (mounted.current) setLoading(false);
     }
-  }, [loadDemo]);
+  }, []);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
   const uploadPortfolioImage = useCallback(async (file: File): Promise<string> => {
-    if (!isSupabaseConfigured) {
-      const demoFile = await compressImage(file, { maxSize: 1000, quality: 0.74 });
-      return fileToDataUrl(demoFile);
-    }
     const compressed = await compressImage(file, { maxSize: 1200, quality: 0.82 });
     const supabase = getSupabase();
     const ext = compressed.type === "image/webp" ? "webp" : "jpg";
@@ -351,22 +226,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         description: input.description.trim(),
         price: input.price === null || Number.isNaN(input.price) ? null : Math.max(0, Math.round(input.price)),
       };
-      if (!isSupabaseConfigured) {
-        const current = readDemoPortfolio();
-        const item: PortfolioItem = {
-          id: uid("work"),
-          ...clean,
-          created_at: new Date().toISOString(),
-        };
-        writeJson(LS.portfolio, [item, ...current]);
-        loadDemo();
-        return;
-      }
       const { error: insertError } = await getSupabase().from("portfolio").insert(clean);
       if (insertError) throw new Error(`Не удалось сохранить работу: ${insertError.message}`);
       await refresh();
     },
-    [loadDemo, refresh],
+    [refresh],
   );
 
   const updatePortfolio = useCallback(
@@ -377,15 +241,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         description: input.description.trim(),
         price: input.price === null || Number.isNaN(input.price) ? null : Math.max(0, Math.round(input.price)),
       };
-      if (!isSupabaseConfigured) {
-        const current = readDemoPortfolio();
-        writeJson(
-          LS.portfolio,
-          current.map((item) => (item.id === id ? { ...item, ...clean } : item)),
-        );
-        loadDemo();
-        return;
-      }
       const supabase = getSupabase();
       const { data: existing } = await supabase
         .from("portfolio")
@@ -400,20 +255,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
       await refresh();
     },
-    [loadDemo, refresh],
+    [refresh],
   );
 
   const deletePortfolio = useCallback(
     async (id: string) => {
-      if (!isSupabaseConfigured) {
-        const current = readDemoPortfolio();
-        writeJson(
-          LS.portfolio,
-          current.filter((item) => item.id !== id),
-        );
-        loadDemo();
-        return;
-      }
       const supabase = getSupabase();
       const { data: existing } = await supabase
         .from("portfolio")
@@ -425,19 +271,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       await removePortfolioFile((existing as { image_url?: string } | null)?.image_url);
       await refresh();
     },
-    [loadDemo, refresh],
+    [refresh],
   );
 
   const savePricing = useCallback(
     async (rows: PricingItem[], nextSettings: CalculatorSettings) => {
       const cleanRows = normalizePricing(rows);
       const cleanSettings = normalizeSettings(nextSettings);
-      if (!isSupabaseConfigured) {
-        writeJson(LS.pricing, cleanRows);
-        writeJson(LS.settings, cleanSettings);
-        loadDemo();
-        return;
-      }
       const supabase = getSupabase();
       const payload = cleanRows.map((row) => ({
         item_type: row.item_type,
@@ -462,7 +302,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
       await refresh();
     },
-    [loadDemo, refresh],
+    [refresh],
   );
 
   const saveFaqItem = useCallback(
@@ -470,19 +310,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const question = input.question.trim();
       const answer = input.answer.trim();
       if (!question || !answer) throw new Error("Заполните вопрос и ответ.");
-      if (!isSupabaseConfigured) {
-        const current = readDemoFaq();
-        if (input.id) {
-          writeJson(
-            LS.faq,
-            current.map((item) => (item.id === input.id ? { ...item, question, answer } : item)),
-          );
-        } else {
-          writeJson(LS.faq, [...current, { id: uid("faq"), question, answer }]);
-        }
-        loadDemo();
-        return;
-      }
       const supabase = getSupabase();
       if (input.id) {
         const { error: updateError } = await supabase
@@ -498,24 +325,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
       await refresh();
     },
-    [faq.length, loadDemo, refresh],
+    [faq.length, refresh],
   );
 
   const deleteFaqItem = useCallback(
     async (id: string) => {
-      if (!isSupabaseConfigured) {
-        writeJson(
-          LS.faq,
-          readDemoFaq().filter((item) => item.id !== id),
-        );
-        loadDemo();
-        return;
-      }
       const { error: deleteError } = await getSupabase().from("faq").delete().eq("id", id);
       if (deleteError) throw new Error(`Не удалось удалить вопрос: ${deleteError.message}`);
       await refresh();
     },
-    [loadDemo, refresh],
+    [refresh],
   );
 
   const saveReviewItem = useCallback(
@@ -525,24 +344,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const source = input.source.trim() || "Покупатель";
       const rating = clamp(Math.round(safeNumber(input.rating, 5)), 1, 5);
       if (!author || !text) throw new Error("Укажите имя автора и текст отзыва.");
-      if (!isSupabaseConfigured) {
-        const current = readDemoReviews();
-        if (input.id) {
-          writeJson(
-            LS.reviews,
-            current.map((item) =>
-              item.id === input.id ? { ...item, author, text, source, rating } : item,
-            ),
-          );
-        } else {
-          writeJson(LS.reviews, [
-            { id: uid("review"), author, text, source, rating, created_at: new Date().toISOString() },
-            ...current,
-          ]);
-        }
-        loadDemo();
-        return;
-      }
       const supabase = getSupabase();
       if (input.id) {
         const { error: updateError } = await supabase
@@ -558,29 +359,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
       await refresh();
     },
-    [loadDemo, refresh],
+    [refresh],
   );
 
   const deleteReviewItem = useCallback(
     async (id: string) => {
-      if (!isSupabaseConfigured) {
-        writeJson(
-          LS.reviews,
-          readDemoReviews().filter((item) => item.id !== id),
-        );
-        loadDemo();
-        return;
-      }
       const { error: deleteError } = await getSupabase().from("reviews").delete().eq("id", id);
       if (deleteError) throw new Error(`Не удалось удалить отзыв: ${deleteError.message}`);
       await refresh();
     },
-    [loadDemo, refresh],
+    [refresh],
   );
 
   const value = useMemo<DataContextValue>(
     () => ({
-      mode,
       loading,
       error,
       portfolio,
@@ -600,7 +392,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deleteReviewItem,
     }),
     [
-      mode,
       loading,
       error,
       portfolio,

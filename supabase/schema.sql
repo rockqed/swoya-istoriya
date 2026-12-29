@@ -14,9 +14,8 @@
 --    toys-metrics, shoppers, photo-embroidery
 --
 --  После выполнения:
---    1) Authentication → Users → Add user → Create new user (email + пароль,
---       включить Auto Confirm User). Email — свой; логин в админке "rockqed"
---       сопоставляется с ним через NEXT_PUBLIC_ADMIN_EMAIL.
+--    1) Создайте пользователя в Supabase → Authentication → Users (email + пароль,
+--       включить Auto Confirm User) — это доступ к панели управления сайтом.
 --    2) Authentication → Providers / Sign In → выключить «Allow new users
 --       to sign up»: посторонние не должны иметь возможности зарегистрироваться.
 --    3) Впишите NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_ANON_KEY

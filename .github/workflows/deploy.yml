@@ -58,13 +58,9 @@ jobs:
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.base.outputs.path }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || steps.base.outputs.url }}
-          # Необязательно: Supabase. Если переменные не заданы — сайт соберётся в демо-режиме.
+          # Supabase (Settings → Secrets and variables → Actions → Variables)
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          # Необязательно: доступ в админку (см. README, раздел о безопасности)
-          NEXT_PUBLIC_ADMIN_LOGIN: ${{ vars.NEXT_PUBLIC_ADMIN_LOGIN }}
-          NEXT_PUBLIC_ADMIN_PASSWORD: ${{ secrets.NEXT_PUBLIC_ADMIN_PASSWORD }}
-          NEXT_PUBLIC_ADMIN_EMAIL: ${{ vars.NEXT_PUBLIC_ADMIN_EMAIL }}
         run: npm run build
 
       - name: Upload Pages artifact

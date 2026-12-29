@@ -7,7 +7,6 @@ import {
   Calculator,
   Database,
   ExternalLink,
-  FlaskConical,
   HelpCircle,
   Images,
   Loader2,
@@ -37,7 +36,7 @@ function FullScreenLoader({ label = "Проверяем доступ…" }: { la
 }
 
 export function AdminShell({ children }: { children: ReactNode }) {
-  const { user, loading, mode, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   const pathname = usePathname();
@@ -67,24 +66,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <div className="container flex flex-wrap items-center gap-x-3 gap-y-2 pt-3">
           <Logo />
           <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
-              mode === "demo"
-                ? "bg-amber-400/15 text-amber-700 dark:text-amber-300"
-                : "bg-accent/15 text-accent-700 dark:text-accent",
-            )}
-            title={
-              mode === "demo"
-                ? "Данные хранятся только в этом браузере (localStorage)"
-                : "Данные хранятся в Supabase"
-            }
+            className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent-700 dark:text-accent"
+            title="Данные хранятся в Supabase"
           >
-            {mode === "demo" ? (
-              <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Database className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            {mode === "demo" ? "Демо-режим" : "Supabase"}
+            <Database className="h-3.5 w-3.5" aria-hidden="true" />
+            Supabase
           </span>
 
           <div className="ml-auto flex items-center gap-1.5">
@@ -136,9 +122,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <main className="container flex-1 py-6 sm:py-8">{children}</main>
 
       <footer className="container pb-8 text-xs leading-relaxed text-muted">
-        Панель управления студии «Своя история». {mode === "demo"
-          ? "Демо-режим: изменения сохраняются только в этом браузере."
-          : "Данные сохраняются в Supabase."}
+        Панель управления студии «Своя история». Данные сохраняются в Supabase.
       </footer>
     </div>
   );

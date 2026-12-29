@@ -9,16 +9,26 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { getSupabase } from "@/lib/supabase/client";
 import type { AdminSessionUser } from "@/types";
 
-const DEMO_AUTH_KEY = "si_demo_auth";
+/** Домен почты администратора: короткий логин дополняется до email для Supabase Auth. */
+const ADMIN_EMAIL_DOMAIN = "swoya-istoriya.ru";
 
-const ENV_LOGIN = process.env.NEXT_PUBLIC_ADMIN_LOGIN || "rockqed";
-const ENV_PASSWORD = process.env.NEXT_PUBLIC_ADMIN_PASSWORD || "123456788";
-const ENV_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "rockqed@swoya-istoriya.ru";
+function resolveEmail(loginValue: string): string {
+  const value = loginValue.trim();
+  if (!value) return "";
+  if (value.includes("@")) return value;
+  return `${value.toLowerCase()}@${ADMIN_EMAIL_DOMAIN}`;
+}
 
-export type AuthMode = "demo" | "supabase";
+function sessionUser(email?: string | null): AdminSessionUser {
+  const clean = (email || "").trim();
+  return {
+    login: clean ? clean.split("@")[0] : "admin",
+    email: clean || undefined,
+  };
+}
 
 interface LoginResult {
   ok: boolean;
@@ -26,7 +36,6 @@ interface LoginResult {
 }
 
 interface AuthContextValue {
-  mode: AuthMode;
   user: AdminSessionUser | null;
   loading: boolean;
   login: (login: string, password: string) => Promise<LoginResult>;
@@ -42,47 +51,39 @@ export function useAuth(): AuthContextValue {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const mode: AuthMode = isSupabaseConfigured ? "supabase" : "demo";
   const [user, setUser] = useState<AdminSessionUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      try {
-        const raw = window.localStorage.getItem(DEMO_AUTH_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as { login?: string };
-          setUser({ login: parsed.login || ENV_LOGIN });
-        }
-      } catch {
-        // ignore
-      }
-      setLoading(false);
-      return;
-    }
-
     let active = true;
-    const supabase = getSupabase();
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (!active) return;
-        const session = data.session;
-        setUser(session?.user ? { login: ENV_LOGIN, email: session.user.email || undefined } : null);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (active) setLoading(false);
-      });
+    let subscription: { unsubscribe: () => void } | null = null;
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ? { login: ENV_LOGIN, email: session.user.email || undefined } : null);
-      setLoading(false);
-    });
+    try {
+      const supabase = getSupabase();
+      supabase.auth
+        .getSession()
+        .then(({ data }) => {
+          if (!active) return;
+          const current = data.session?.user;
+          setUser(current ? sessionUser(current.email) : null);
+          setLoading(false);
+        })
+        .catch(() => {
+          if (active) setLoading(false);
+        });
+
+      subscription = supabase.auth.onAuthStateChange((_event, session) => {
+        const current = session?.user;
+        setUser(current ? sessionUser(current.email) : null);
+        setLoading(false);
+      }).data.subscription;
+    } catch {
+      if (active) setLoading(false);
+    }
 
     return () => {
       active = false;
-      subscription.subscription.unsubscribe();
+      subscription?.unsubscribe();
     };
   }, []);
 
@@ -92,33 +93,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!cleanLogin || !password) {
         return { ok: false, error: "Введите логин и пароль." };
       }
-
-      if (!isSupabaseConfigured) {
-        if (cleanLogin.toLowerCase() === ENV_LOGIN.toLowerCase() && password === ENV_PASSWORD) {
-          const sessionUser = { login: ENV_LOGIN };
-          try {
-            window.localStorage.setItem(DEMO_AUTH_KEY, JSON.stringify(sessionUser));
-          } catch {
-            // ignore
-          }
-          setUser(sessionUser);
-          return { ok: true };
-        }
-        return { ok: false, error: "Неверный логин или пароль." };
-      }
-
-      let email = "";
-      if (cleanLogin.includes("@")) {
-        email = cleanLogin;
-      } else if (cleanLogin.toLowerCase() === ENV_LOGIN.toLowerCase()) {
-        email = ENV_EMAIL;
-      } else {
-        return { ok: false, error: "Неверный логин или пароль." };
-      }
+      const email = resolveEmail(cleanLogin);
 
       try {
         const supabase = getSupabase();
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
         if (error) {
           const message =
             /invalid login credentials/i.test(error.message)
@@ -129,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { ok: false, error: message };
         }
         if (data.session?.user) {
-          setUser({ login: cleanLogin, email: data.session.user.email || undefined });
+          setUser(sessionUser(data.session.user.email));
         }
         return { ok: true };
       } catch (error) {
@@ -143,15 +125,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    if (!isSupabaseConfigured) {
-      try {
-        window.localStorage.removeItem(DEMO_AUTH_KEY);
-      } catch {
-        // ignore
-      }
-      setUser(null);
-      return;
-    }
     try {
       await getSupabase().auth.signOut();
     } finally {
@@ -160,8 +133,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ mode, user, loading, login, logout }),
-    [mode, user, loading, login, logout],
+    () => ({ user, loading, login, logout }),
+    [user, loading, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
