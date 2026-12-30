@@ -219,7 +219,7 @@ function NumberField({ id, label, value, onChange, suffix, decimals = 0, hint, c
 /* -------------------------------- main ---------------------------------- */
 
 export function AdminPrices() {
-  const { pricing, settings: savedSettings, loading, savePricing } = useData();
+  const { pricing, settings: savedSettings, pricingLoading: loading, savePricing } = useData();
   const { toast } = useToast();
 
   const [rows, setRows] = useState<DraftRow[]>(() => pricingToDraft(pricing));

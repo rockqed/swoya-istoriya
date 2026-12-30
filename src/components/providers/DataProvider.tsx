@@ -52,6 +52,10 @@ export interface ReviewInput {
 
 interface DataContextValue {
   loading: boolean;
+  /** Отдельные флаги для «вторичных» данных, чтобы портфолио не ждало их загрузки. */
+  pricingLoading: boolean;
+  faqLoading: boolean;
+  reviewsLoading: boolean;
   error: string | null;
   categories: CategoryInfo[];
   portfolio: PortfolioItem[];
@@ -108,11 +112,48 @@ function normalizeSettings(value: Partial<CalculatorSettings> | null | undefined
 }
 
 function errorText(error: unknown, fallback: string): string {
-  if (error instanceof Error) return error.message;
+  if (error instanceof Error) {
+    if (error.name === "AbortError" || /abort/i.test(error.message)) {
+      return "Сервер не ответил вовремя. Проверьте соединение и попробуйте ещё раз.";
+    }
+    return error.message;
+  }
   if (typeof error === "object" && error && "message" in error) {
     return String((error as { message: unknown }).message);
   }
   return fallback;
+}
+
+/** Таймаут одного запроса к Supabase: лучше показать кэш/ошибку, чем вечный спиннер. */
+const DATA_TIMEOUT_MS = 12000;
+const DATA_CACHE_KEY = "si-data-cache-v1";
+
+interface DataCache {
+  categories?: CategoryInfo[];
+  portfolio?: PortfolioItem[];
+  pricing?: PricingItem[];
+  settings?: CalculatorSettings;
+  faq?: FaqItem[];
+  reviews?: ReviewItem[];
+}
+
+function readDataCache(): DataCache | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(DATA_CACHE_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return null;
+    return parsed as DataCache;
+  } catch {
+    return null;
+  }
+}
+
+function withTimeout<T>(run: (signal: AbortSignal) => PromiseLike<T>): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DATA_TIMEOUT_MS);
+  return Promise.resolve(run(controller.signal)).finally(() => clearTimeout(timer));
 }
 
 /** Путь файла в bucket portfolio-images по его публичному URL (или null). */
@@ -149,8 +190,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [faq, setFaq] = useState<FaqItem[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [pricingLoading, setPricingLoading] = useState<boolean>(true);
+  const [faqLoading, setFaqLoading] = useState<boolean>(true);
+  const [reviewsLoading, setReviewsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const mounted = useRef(true);
+  const cacheRef = useRef<DataCache>({});
+  /** Уже есть что показать (кэш или свежие данные) — не мигаем спиннером при фоновом обновлении. */
+  const hasCoreRef = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -159,19 +206,68 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const refresh = useCallback(async () => {
+  const persistCache = useCallback((patch: Partial<DataCache>) => {
+    cacheRef.current = { ...cacheRef.current, ...patch };
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(DATA_CACHE_KEY, JSON.stringify(cacheRef.current));
+    } catch {
+      // Хранилище недоступно или переполнено — не критично.
+    }
+  }, []);
+
+  // Мгновенно показываем последние успешные данные с прошлого визита, затем обновляем из Supabase.
+  // Читаем кэш в эффекте (а не в useState), чтобы не было расхождения с HTML при гидрации.
+  useEffect(() => {
+    const cached = readDataCache();
+    if (!cached) return;
+    cacheRef.current = cached;
+    const hasCoreCache = Array.isArray(cached.categories) && Array.isArray(cached.portfolio);
+    if (hasCoreCache) hasCoreRef.current = true;
+    if (Array.isArray(cached.categories)) setCategories(normalizeCategories(cached.categories));
+    if (Array.isArray(cached.portfolio)) {
+      const items = cached.portfolio.filter(
+        (item): item is PortfolioItem => Boolean(item && typeof item === "object" && typeof item.id === "string"),
+      );
+      setPortfolio(items);
+    }
+    if (hasCoreCache) setLoading(false);
+    if (Array.isArray(cached.pricing)) {
+      setPricing(normalizePricing(cached.pricing));
+      setPricingLoading(false);
+    }
+    if (cached.settings && typeof cached.settings === "object") {
+      setSettings(normalizeSettings(cached.settings));
+    }
+    if (Array.isArray(cached.faq)) {
+      setFaq(cached.faq);
+      setFaqLoading(false);
+    }
+    if (Array.isArray(cached.reviews)) {
+      setReviews(cached.reviews);
+      setReviewsLoading(false);
+    }
+  }, []);
+
+  /** Портфолио + категории + настройки калькулятора: то, без чего не покажешь витрину. */
+  const loadCore = useCallback(async () => {
+    if (mounted.current && !hasCoreRef.current) setLoading(true);
     try {
       const supabase = getSupabase();
-      const [portfolioRes, pricingRes, settingsRes, faqRes, reviewsRes] = await Promise.all([
-        supabase.from("portfolio").select("*").order("created_at", { ascending: false }),
-        supabase.from("pricing").select("*"),
-        supabase.from("settings").select("key, value").in("key", ["calculator", "portfolio_categories"]),
-        supabase.from("faq").select("*").order("sort_order", { ascending: true }),
-        supabase.from("reviews").select("*").order("created_at", { ascending: false }),
+      const [portfolioRes, settingsRes] = await Promise.all([
+        withTimeout((signal) =>
+          supabase.from("portfolio").select("*").order("created_at", { ascending: false }).abortSignal(signal),
+        ),
+        withTimeout((signal) =>
+          supabase
+            .from("settings")
+            .select("key, value")
+            .in("key", ["calculator", "portfolio_categories"])
+            .abortSignal(signal),
+        ),
       ]);
 
-      const firstError =
-        portfolioRes.error || pricingRes.error || settingsRes.error || faqRes.error || reviewsRes.error;
+      const firstError = portfolioRes.error || settingsRes.error;
       if (firstError) {
         throw new Error(
           `Ошибка Supabase: ${firstError.message}. Проверьте, что SQL из supabase/schema.sql выполнен.`,
@@ -181,15 +277,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const settingRows = (settingsRes.data || []) as { key: string; value: unknown }[];
       const calculatorValue = settingRows.find((row) => row.key === "calculator")?.value ?? null;
       const categoriesValue = settingRows.find((row) => row.key === "portfolio_categories")?.value;
+      const nextCategories = normalizeCategories(categoriesValue);
+      const nextPortfolio = (portfolioRes.data || []) as PortfolioItem[];
+      const nextSettings = normalizeSettings(calculatorValue as Partial<CalculatorSettings> | null);
 
       if (!mounted.current) return;
-      setCategories(normalizeCategories(categoriesValue));
-      setPortfolio((portfolioRes.data || []) as PortfolioItem[]);
-      setPricing(normalizePricing((pricingRes.data || []) as PricingItem[]));
-      setSettings(normalizeSettings(calculatorValue as Partial<CalculatorSettings> | null));
-      setFaq((faqRes.data || []) as FaqItem[]);
-      setReviews((reviewsRes.data || []) as ReviewItem[]);
+      hasCoreRef.current = true;
+      setCategories(nextCategories);
+      setPortfolio(nextPortfolio);
+      setSettings(nextSettings);
       setError(null);
+      persistCache({ categories: nextCategories, portfolio: nextPortfolio, settings: nextSettings });
     } catch (err) {
       if (mounted.current) {
         setError(errorText(err, "Не удалось загрузить данные из Supabase."));
@@ -197,11 +295,77 @@ export function DataProvider({ children }: { children: ReactNode }) {
     } finally {
       if (mounted.current) setLoading(false);
     }
-  }, []);
+  }, [persistCache]);
+
+  /** Цены калькулятора грузятся отдельно и не задерживают портфолио. */
+  const loadPricing = useCallback(async () => {
+    try {
+      const res = await withTimeout((signal) => getSupabase().from("pricing").select("*").abortSignal(signal));
+      if (res.error) return;
+      const next = normalizePricing((res.data || []) as PricingItem[]);
+      if (!mounted.current) return;
+      setPricing(next);
+      persistCache({ pricing: next });
+    } catch {
+      // Оставляем кэш или стартовые значения — калькулятор продолжит работать.
+    } finally {
+      if (mounted.current) setPricingLoading(false);
+    }
+  }, [persistCache]);
+
+  const loadFaq = useCallback(async () => {
+    try {
+      const res = await withTimeout((signal) =>
+        getSupabase().from("faq").select("*").order("sort_order", { ascending: true }).abortSignal(signal),
+      );
+      if (res.error) return;
+      const next = (res.data || []) as FaqItem[];
+      if (!mounted.current) return;
+      setFaq(next);
+      persistCache({ faq: next });
+    } catch {
+      // Не критично для витрины.
+    } finally {
+      if (mounted.current) setFaqLoading(false);
+    }
+  }, [persistCache]);
+
+  const loadReviews = useCallback(async () => {
+    try {
+      const res = await withTimeout((signal) =>
+        getSupabase().from("reviews").select("*").order("created_at", { ascending: false }).abortSignal(signal),
+      );
+      if (res.error) return;
+      const next = (res.data || []) as ReviewItem[];
+      if (!mounted.current) return;
+      setReviews(next);
+      persistCache({ reviews: next });
+    } catch {
+      // Не критично для витрины.
+    } finally {
+      if (mounted.current) setReviewsLoading(false);
+    }
+  }, [persistCache]);
+
+  const refresh = useCallback(async () => {
+    await loadCore();
+  }, [loadCore]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let cancelled = false;
+    // Сначала грузим то, что нужно витрине (портфолио + категории), и только потом —
+    // цены, FAQ и отзывы: так они не конкурируют с портфолио за соединение на медленной сети.
+    void (async () => {
+      await loadCore();
+      if (cancelled) return;
+      void loadPricing();
+      void loadFaq();
+      void loadReviews();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadCore, loadPricing, loadFaq, loadReviews]);
 
   const uploadPortfolioImage = useCallback(async (file: File): Promise<string> => {
     const compressed = await compressImage(file, { maxSize: 1200, quality: 0.82 });
@@ -238,9 +402,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       };
       const { error: insertError } = await getSupabase().from("portfolio").insert(clean);
       if (insertError) throw new Error(`Не удалось сохранить работу: ${insertError.message}`);
-      await refresh();
+      await loadCore();
     },
-    [refresh],
+    [loadCore],
   );
 
   const updatePortfolio = useCallback(
@@ -263,9 +427,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (oldUrl && portfolioStoragePath(oldUrl) !== portfolioStoragePath(clean.image_url)) {
         await removePortfolioFile(oldUrl);
       }
-      await refresh();
+      await loadCore();
     },
-    [refresh],
+    [loadCore],
   );
 
   const deletePortfolio = useCallback(
@@ -279,9 +443,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const { error: deleteError } = await supabase.from("portfolio").delete().eq("id", id);
       if (deleteError) throw new Error(`Не удалось удалить работу: ${deleteError.message}`);
       await removePortfolioFile((existing as { image_url?: string } | null)?.image_url);
-      await refresh();
+      await loadCore();
     },
-    [refresh],
+    [loadCore],
   );
 
   /** Переносит одну работу в другую категорию. */
@@ -293,9 +457,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         .update({ category: to })
         .eq("id", id);
       if (moveError) throw new Error(`Не удалось перенести работу: ${moveError.message}`);
-      await refresh();
+      await loadCore();
     },
-    [refresh],
+    [loadCore],
   );
 
   /** Переносит все работы из одной категории в другую. Возвращает число перенесённых работ. */
@@ -309,10 +473,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         .eq("category", from)
         .select("id");
       if (moveError) throw new Error(`Не удалось перенести работы: ${moveError.message}`);
-      await refresh();
+      await loadCore();
       return Array.isArray(data) ? data.length : 0;
     },
-    [refresh],
+    [loadCore],
   );
 
   const saveCategories = useCallback(
@@ -325,9 +489,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (saveError) {
         throw new Error(`Не удалось сохранить категории: ${saveError.message}`);
       }
-      await refresh();
+      await loadCore();
     },
-    [refresh],
+    [loadCore],
   );
 
   const savePricing = useCallback(
@@ -356,9 +520,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (settingsError) {
         throw new Error(`Не удалось сохранить настройки калькулятора: ${settingsError.message}`);
       }
-      await refresh();
+      await Promise.all([loadPricing(), loadCore()]);
     },
-    [refresh],
+    [loadPricing, loadCore],
   );
 
   const saveFaqItem = useCallback(
@@ -379,18 +543,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
           .insert({ question, answer, sort_order: faq.length + 1 });
         if (insertError) throw new Error(`Не удалось добавить вопрос: ${insertError.message}`);
       }
-      await refresh();
+      await loadFaq();
     },
-    [faq.length, refresh],
+    [faq.length, loadFaq],
   );
 
   const deleteFaqItem = useCallback(
     async (id: string) => {
       const { error: deleteError } = await getSupabase().from("faq").delete().eq("id", id);
       if (deleteError) throw new Error(`Не удалось удалить вопрос: ${deleteError.message}`);
-      await refresh();
+      await loadFaq();
     },
-    [refresh],
+    [loadFaq],
   );
 
   const saveReviewItem = useCallback(
@@ -413,23 +577,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
           .insert({ author, text, source, rating });
         if (insertError) throw new Error(`Не удалось добавить отзыв: ${insertError.message}`);
       }
-      await refresh();
+      await loadReviews();
     },
-    [refresh],
+    [loadReviews],
   );
 
   const deleteReviewItem = useCallback(
     async (id: string) => {
       const { error: deleteError } = await getSupabase().from("reviews").delete().eq("id", id);
       if (deleteError) throw new Error(`Не удалось удалить отзыв: ${deleteError.message}`);
-      await refresh();
+      await loadReviews();
     },
-    [refresh],
+    [loadReviews],
   );
 
   const value = useMemo<DataContextValue>(
     () => ({
       loading,
+      pricingLoading,
+      faqLoading,
+      reviewsLoading,
       error,
       categories,
       portfolio,
@@ -453,6 +620,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }),
     [
       loading,
+      pricingLoading,
+      faqLoading,
+      reviewsLoading,
       error,
       categories,
       portfolio,

@@ -26,7 +26,7 @@ function errorText(error: unknown, fallback: string): string {
 }
 
 export function AdminFaq() {
-  const { faq, loading, saveFaqItem, deleteFaqItem } = useData();
+  const { faq, faqLoading, saveFaqItem, deleteFaqItem } = useData();
   const { toast } = useToast();
 
   const [formOpen, setFormOpen] = useState(false);
@@ -122,7 +122,7 @@ export function AdminFaq() {
         конец списка
       </p>
 
-      {loading && faq.length === 0 ? (
+      {faqLoading && faq.length === 0 ? (
         <div className="mt-5 flex items-center justify-center gap-3 rounded-3xl border border-dashed border-line px-6 py-14 text-sm text-muted">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
           Загружаем вопросы…

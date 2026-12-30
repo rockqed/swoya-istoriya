@@ -17,6 +17,7 @@ import {
   Shirt,
   Sparkles,
   Truck,
+  WifiOff,
 } from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -92,7 +93,7 @@ const TRUST = [
 ];
 
 export function HomeView() {
-  const { portfolio, loading } = useData();
+  const { portfolio, loading, error, refresh } = useData();
   const [selected, setSelected] = useState<PortfolioItem | null>(null);
   const latest = portfolio.slice(0, 6);
 
@@ -356,6 +357,23 @@ export function HomeView() {
             <div className="mt-10 flex items-center justify-center gap-3 rounded-3xl border border-dashed border-line px-6 py-14 text-sm text-muted">
               <Loader2 className="h-5 w-5 animate-spin text-primary dark:text-accent" aria-hidden="true" />
               Загружаем работы…
+            </div>
+          ) : error ? (
+            <div className="mt-10 flex flex-col items-center rounded-3xl border border-dashed border-line bg-surface/40 px-6 py-14 text-center">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary dark:bg-accent/10 dark:text-accent">
+                <WifiOff className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <p className="mt-4 font-display text-lg font-bold text-fg">Не удалось загрузить работы</p>
+              <p className="mt-1 max-w-md text-sm leading-relaxed text-muted">
+                Проверьте соединение с интернетом и попробуйте ещё раз.
+              </p>
+              <button
+                type="button"
+                onClick={() => void refresh()}
+                className={cn(buttonVariants({ variant: "outline", size: "md" }), "mt-5")}
+              >
+                Попробовать снова
+              </button>
             </div>
           ) : (
             <div className="mt-10 flex flex-col items-center rounded-3xl border border-dashed border-line bg-surface/40 px-6 py-14 text-center">

@@ -47,7 +47,7 @@ function Stars({ rating, className }: { rating: number; className?: string }) {
 }
 
 export function AdminReviews() {
-  const { reviews, loading, saveReviewItem, deleteReviewItem } = useData();
+  const { reviews, reviewsLoading, saveReviewItem, deleteReviewItem } = useData();
   const { toast } = useToast();
 
   const [formOpen, setFormOpen] = useState(false);
@@ -172,7 +172,7 @@ export function AdminReviews() {
         </p>
       )}
 
-      {loading && reviews.length === 0 ? (
+      {reviewsLoading && reviews.length === 0 ? (
         <div className="mt-5 flex items-center justify-center gap-3 rounded-3xl border border-dashed border-line px-6 py-14 text-sm text-muted">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
           Загружаем отзывы…

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
-import { Images, Loader2, Plus } from "lucide-react";
+import { Images, Loader2, Plus, RefreshCw, WifiOff } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Reveal } from "@/components/ui/Reveal";
 import { CtaBand } from "@/components/ui/CtaBand";
@@ -25,7 +25,7 @@ function worksLabel(count: number): string {
 }
 
 export function PortfolioView() {
-  const { portfolio, categories, loading } = useData();
+  const { portfolio, categories, loading, error, refresh } = useData();
   const loadingFirst = loading && portfolio.length === 0;
   const [filter, setFilter] = useState<Filter>("all");
   const [visible, setVisible] = useState(PAGE_SIZE);
@@ -112,11 +112,13 @@ export function PortfolioView() {
             <p className="text-sm text-muted" aria-live="polite">
               {loadingFirst
                 ? "Загружаем работы…"
-                : filtered.length > 0
-                  ? `Показано ${shown.length} из ${filtered.length} ${worksLabel(filtered.length)}`
-                  : portfolio.length === 0
-                    ? "Работы скоро появятся"
-                    : "В этой категории пока нет работ"}
+                : error && portfolio.length === 0
+                  ? "Не удалось загрузить работы"
+                  : filtered.length > 0
+                    ? `Показано ${shown.length} из ${filtered.length} ${worksLabel(filtered.length)}`
+                    : portfolio.length === 0
+                      ? "Работы скоро появятся"
+                      : "В этой категории пока нет работ"}
             </p>
           </div>
         </Reveal>
@@ -133,6 +135,21 @@ export function PortfolioView() {
           <div className="surface-card mt-6 flex flex-col items-center gap-3 px-6 py-14 text-center text-sm text-muted">
             <Loader2 className="h-6 w-6 animate-spin text-primary dark:text-accent" aria-hidden="true" />
             Загружаем работы…
+          </div>
+        ) : error && portfolio.length === 0 ? (
+          <div className="surface-card mt-6 flex flex-col items-center px-6 py-14 text-center">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary dark:bg-accent/10 dark:text-accent">
+              <WifiOff className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <p className="mt-4 font-display text-lg font-bold text-fg">Не удалось загрузить портфолио</p>
+            <p className="mt-1 max-w-md text-sm leading-relaxed text-muted">
+              Похоже, связь с сервером прервалась. Проверьте интернет и попробуйте ещё раз — работы уже на
+              месте.
+            </p>
+            <Button variant="primary" size="md" className="mt-5" onClick={() => void refresh()}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Попробовать снова
+            </Button>
           </div>
         ) : portfolio.length === 0 ? (
           <div className="surface-card mt-6 flex flex-col items-center px-6 py-14 text-center">

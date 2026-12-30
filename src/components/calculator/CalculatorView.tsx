@@ -253,7 +253,7 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
 /* ------------------------------ main view ------------------------------- */
 
 export function CalculatorView() {
-  const { pricing, settings, loading } = useData();
+  const { pricing, settings, pricingLoading: loading } = useData();
   const { toast } = useToast();
 
   const [step, setStep] = useState(1);
