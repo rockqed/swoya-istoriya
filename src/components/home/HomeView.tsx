@@ -38,7 +38,6 @@ const SERVICES = [
     description:
       "Именная и подарочная вышивка на ваших вещах: халаты, полотенца, худи, футболки, детские вещи и метрики.",
     points: ["Имена, даты и тёплые надписи", "Разработаем макет с нуля", "Работаем с вашим изделием"],
-    image: "/demo/towel.webp",
     href: "/uslugi#vyshivka",
   },
   {
@@ -48,7 +47,6 @@ const SERVICES = [
     description:
       "Логотипы на футболках, поло, худи и фартуках — для команд, кофеен, автопарков и мероприятий.",
     points: ["Вышивка в цветах вашего бренда", "Партии от одного изделия", "Работаем с организациями"],
-    image: "/demo/hoodie_corporate.webp",
     href: "/uslugi#korporativ",
   },
   {
@@ -58,7 +56,6 @@ const SERVICES = [
     description:
       "Подберём ткань и сошьём изделие под вышивку, если нужной вещи нет в наличии или нужен особый размер.",
     points: ["Подбор ткани и фурнитуры", "Пошив под размер вышивки", "Индивидуальные заказы"],
-    image: "/demo/robe.webp",
     href: "/uslugi#poshiv",
   },
 ];
@@ -151,49 +148,42 @@ export function HomeView() {
           {/* Коллаж из работ */}
           <Reveal delay={0.15} className="relative mx-auto w-full max-w-[540px]">
             <div className="relative h-[400px] sm:h-[480px] lg:h-[540px]">
-              <div className="absolute right-0 top-0 h-[78%] w-[82%] overflow-hidden rounded-[2rem] border border-line bg-surface shadow-soft">
-                <img
-                  src={withBase("/demo/metric.webp")}
-                  alt="Метрика для новорождённого с именной вышивкой"
-                  className="h-full w-full object-cover"
+              <div className="absolute right-0 top-0 flex h-[78%] w-[82%] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-primary-700 via-primary-600 to-[#2A0F4A] p-6 shadow-soft sm:p-7">
+                <div className="bg-dots absolute inset-0 opacity-20" aria-hidden="true" />
+                <div
+                  className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-accent/30 blur-[70px]"
+                  aria-hidden="true"
                 />
+                <img
+                  src={withBase("/logo.svg")}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute -bottom-8 -right-6 h-52 w-52 opacity-15"
+                />
+                <span className="relative inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90 backdrop-blur-sm">
+                  Студия в Чите
+                </span>
+                <div className="relative pb-10 sm:pb-0">
+                  <p className="font-display text-2xl font-bold leading-tight text-white sm:text-[1.7rem]">
+                    История, вышитая вручную
+                  </p>
+                  <p className="mt-2 max-w-[15rem] text-sm leading-snug text-white/75">
+                    Имена, даты и логотипы на одежде и текстиле
+                  </p>
+                </div>
               </div>
 
               <motion.div
                 animate={{ y: [0, -9, 0] }}
                 transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-                className="absolute bottom-0 left-0 w-[54%] overflow-hidden rounded-[1.6rem] border-[6px] border-bg bg-surface shadow-glow"
+                className="absolute bottom-0 left-0 flex w-[56%] items-center gap-2.5 overflow-hidden rounded-[1.6rem] border-[6px] border-bg bg-surface p-3 shadow-glow sm:w-[58%] sm:gap-3 sm:p-5"
               >
-                <img
-                  src={withBase("/demo/hoodie_personal.webp")}
-                  alt="Худи с именной вышивкой"
-                  className="aspect-[4/3] w-full object-cover"
-                />
-              </motion.div>
-
-              <motion.div
-                animate={{ y: [0, 8, 0] }}
-                transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 0.6 }}
-                className="absolute right-[-6px] top-[62%] w-[34%] overflow-hidden rounded-2xl border-[5px] border-bg bg-surface shadow-soft sm:right-[-18px]"
-              >
-                <img
-                  src={withBase("/demo/patch_zab.webp")}
-                  alt="Шеврон с горами Байкала и Забайкалья"
-                  className="aspect-[4/3] w-full object-cover"
-              />
-              </motion.div>
-
-              <motion.div
-                animate={{ y: [0, -7, 0] }}
-                transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut", delay: 0.3 }}
-                className="absolute left-[38%] top-[8%] flex items-center gap-2.5 rounded-2xl border border-line bg-bg/90 px-3.5 py-2.5 shadow-soft backdrop-blur-md"
-              >
-                <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-[#141414]">
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-accent text-[#141414] shadow-lime sm:h-11 sm:w-11">
+                  <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                 </span>
                 <span className="leading-tight">
-                  <span className="block text-xs font-bold text-fg">Ручная проработка макета</span>
-                  <span className="block text-[11px] text-muted">до утверждения вышивки</span>
+                  <span className="block text-xs font-bold text-fg sm:text-sm">Ручная проработка макета</span>
+                  <span className="mt-1 block text-[11px] text-muted sm:text-xs">до утверждения вышивки</span>
                 </span>
               </motion.div>
 
@@ -253,13 +243,23 @@ export function HomeView() {
                     href={service.href}
                     className="surface-card group flex h-full flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-glow-sm dark:hover:border-accent/40"
                   >
-                    <div className="relative aspect-[16/10] overflow-hidden bg-surface-2">
+                    <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-primary-700 via-primary-600 to-[#2A0F4A]">
+                      <div className="bg-dots absolute inset-0 opacity-20" aria-hidden="true" />
+                      <div
+                        className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-accent/25 blur-[55px]"
+                        aria-hidden="true"
+                      />
                       <img
-                        src={withBase(service.image)}
-                        alt={service.title}
+                        src={withBase("/logo.svg")}
+                        alt=""
+                        aria-hidden="true"
                         loading="lazy"
                         decoding="async"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                        className="absolute -bottom-7 -right-4 h-36 w-36 opacity-15 transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <Icon
+                        className="absolute bottom-4 right-4 h-14 w-14 text-white/20 transition-transform duration-500 group-hover:-rotate-6"
+                        aria-hidden="true"
                       />
                       <span className="absolute left-4 top-4 grid h-11 w-11 place-items-center rounded-2xl bg-accent text-[#141414] shadow-lime">
                         <Icon className="h-5 w-5" aria-hidden="true" />

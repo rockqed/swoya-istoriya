@@ -29,7 +29,6 @@ interface ServiceSection {
   paragraphs: string[];
   bullets: string[];
   categories: Category[];
-  fallbackImages: string[];
   primaryCta: { href: string; label: string };
   secondaryCta?: { href: string; label: string; external?: boolean };
   accent: "primary" | "accent";
@@ -64,7 +63,6 @@ const SECTIONS: ServiceSection[] = [
       "shoppers",
       "photo-embroidery",
     ],
-    fallbackImages: ["/demo/robe.webp", "/demo/metric.webp", "/demo/kids_sweatshirt.webp", "/demo/bunny_towel.webp"],
     primaryCta: { href: "/kalkulyator", label: "Рассчитать вышивку" },
     secondaryCta: { href: "/portfolio", label: "Смотреть работы" },
     accent: "primary",
@@ -87,7 +85,6 @@ const SECTIONS: ServiceSection[] = [
       "Отсрочка и документы для юридических лиц — по договорённости",
     ],
     categories: ["logos", "aprons", "tshirts", "hoodies", "shoppers"],
-    fallbackImages: ["/demo/tshirts_team.webp", "/demo/polo_corporate.webp", "/demo/hoodie_corporate.webp", "/demo/apron_cafe.webp"],
     primaryCta: { href: "/kalkulyator", label: "Рассчитать заказ" },
     secondaryCta: { href: siteConfig.phoneHref, label: "Обсудить по телефону", external: true },
     accent: "accent",
@@ -110,7 +107,6 @@ const SECTIONS: ServiceSection[] = [
       "Готовое изделие сразу с вышивкой — забирайте и дарите",
     ],
     categories: ["robes", "aprons", "pillows", "towels", "paired", "shoppers"],
-    fallbackImages: ["/demo/apron_cafe.webp", "/demo/robe.webp", "/demo/car_headrest.webp", "/demo/towel.webp"],
     primaryCta: { href: "/kalkulyator", label: "Рассчитать с пошивом" },
     secondaryCta: { href: siteConfig.phoneHref, label: "Позвонить в студию", external: true },
     accent: "primary",
@@ -135,17 +131,11 @@ const EXTRAS = [
   },
 ];
 
-function pickGallery(items: PortfolioItem[], categories: Category[], fallback: string[]): { url: string; title: string }[] {
-  const found = items
+function pickGallery(items: PortfolioItem[], categories: Category[]): { url: string; title: string }[] {
+  return items
     .filter((item) => categories.includes(item.category))
     .slice(0, 4)
     .map((item) => ({ url: item.image_url, title: item.title }));
-  if (found.length >= 4) return found;
-  const extra = fallback
-    .filter((url) => !found.some((f) => f.url === url))
-    .slice(0, 4 - found.length)
-    .map((url) => ({ url, title: "Пример работы студии «Своя история»" }));
-  return [...found, ...extra];
 }
 
 export function UslugiView() {
@@ -178,7 +168,7 @@ export function UslugiView() {
       <div className="space-y-16 py-12 sm:space-y-20 sm:py-16 lg:space-y-24 lg:py-20">
         {SECTIONS.map((section, index) => {
           const Icon = section.icon;
-          const gallery = pickGallery(portfolio, section.categories, section.fallbackImages);
+          const gallery = pickGallery(portfolio, section.categories);
           const reversed = index % 2 === 1;
           return (
             <section key={section.id} id={section.id} className="scroll-mt-24">
@@ -240,27 +230,62 @@ export function UslugiView() {
                   </Reveal>
 
                   <Reveal delay={0.1} className={cn(reversed && "lg:order-1")}>
-                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                      {gallery.map((image, imageIndex) => (
+                    {gallery.length > 0 ? (
+                      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                        {gallery.map((image, imageIndex) => (
+                          <div
+                            key={`${image.url}-${imageIndex}`}
+                            className={cn(
+                              "group relative overflow-hidden rounded-2xl border border-line bg-surface-2 sm:rounded-3xl",
+                              imageIndex % 3 === 0 ? "aspect-[4/5]" : "aspect-[4/3]",
+                              imageIndex === 1 && "mt-6 sm:mt-8",
+                              imageIndex === 3 && "mt-6 sm:mt-8",
+                            )}
+                          >
+                            <img
+                              src={withBase(image.url)}
+                              alt={image.title}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="relative flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-primary-700 via-primary-600 to-[#2A0F4A] p-6 shadow-glow sm:p-8">
+                        <div className="bg-dots absolute inset-0 opacity-20" aria-hidden="true" />
                         <div
-                          key={`${image.url}-${imageIndex}`}
-                          className={cn(
-                            "group relative overflow-hidden rounded-2xl border border-line bg-surface-2 sm:rounded-3xl",
-                            imageIndex % 3 === 0 ? "aspect-[4/5]" : "aspect-[4/3]",
-                            imageIndex === 1 && "mt-6 sm:mt-8",
-                            imageIndex === 3 && "mt-6 sm:mt-8",
-                          )}
-                        >
-                          <img
-                            src={withBase(image.url)}
-                            alt={image.title}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
-                          />
+                          className="absolute -right-12 -top-12 h-56 w-56 rounded-full bg-accent/30 blur-[75px]"
+                          aria-hidden="true"
+                        />
+                        <img
+                          src={withBase("/logo.svg")}
+                          alt=""
+                          aria-hidden="true"
+                          className="absolute -bottom-10 -right-6 h-56 w-56 opacity-15"
+                        />
+                        <span className="relative grid h-14 w-14 place-items-center rounded-2xl bg-accent text-[#141414] shadow-lime">
+                          <Icon className="h-6 w-6" aria-hidden="true" />
+                        </span>
+                        <div className="relative mt-10">
+                          <p className="font-display text-2xl font-bold leading-tight text-white sm:text-3xl">
+                            Фото работ — в портфолио
+                          </p>
+                          <p className="mt-2 max-w-sm text-sm leading-relaxed text-white/75">
+                            Здесь появятся фотографии выполненных заказов этого направления. Реальные
+                            работы студии — в разделе «Портфолио».
+                          </p>
+                          <Link
+                            href="/portfolio"
+                            className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent transition hover:gap-2.5"
+                          >
+                            Смотреть портфолио
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
                         </div>
-                      ))}
-                    </div>
+                      </div>
+                    )}
                   </Reveal>
                 </div>
               </div>

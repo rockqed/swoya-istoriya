@@ -129,10 +129,21 @@ create trigger settings_set_updated_at
 
 grant usage on schema public to anon, authenticated;
 
+-- Сначала снимаем все права по умолчанию (Supabase может выдать anon полный набор),
+-- затем выдаём ровно необходимое: чтение — всем, запись — только authenticated.
+revoke all on public.portfolio, public.pricing, public.settings, public.faq, public.reviews from anon;
+
 grant select on public.portfolio, public.pricing, public.settings, public.faq, public.reviews
   to anon, authenticated;
 grant insert, update, delete on public.portfolio, public.pricing, public.settings, public.faq, public.reviews
   to authenticated;
+
+-- TRUNCATE и служебные права не нужны даже администратору через API; функции-триггеры
+-- нельзя вызывать через RPC.
+revoke truncate, references, trigger on public.portfolio, public.pricing, public.settings, public.faq, public.reviews
+  from authenticated;
+revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+revoke execute on function public.set_updated_at() from public, anon, authenticated;
 
 -- ----------------------------------------------------------------------------
 --  Row Level Security: читают все, меняет только вошедший администратор

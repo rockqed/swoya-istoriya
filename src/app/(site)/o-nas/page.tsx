@@ -66,13 +66,6 @@ const VALUES = [
   },
 ];
 
-const STUDIO_SHOTS = [
-  { src: "/images/studio.webp", alt: "Оборудование и рабочее место студии «Своя история»", caption: "Рабочее место студии", wide: true },
-  { src: "/images/threads.webp", alt: "Катушки ниток для машинной вышивки", caption: "Палитра ниток" },
-  { src: "/demo/tshirts_team.webp", alt: "Футболки с корпоративной вышивкой", caption: "Партия футболок для команды" },
-  { src: "/demo/patch_zab.webp", alt: "Шеврон с горами и солнцем", caption: "Шеврон «Забайкалье»" },
-];
-
 export default function AboutPage() {
   return (
     <>
@@ -176,46 +169,6 @@ export default function AboutPage() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      {/* Фото студии */}
-      <section className="py-16 sm:py-20">
-        <div className="container">
-          <SectionHeading
-            eyebrow="Фото студии"
-            title="Заглянем в мастерскую"
-            description="Здесь вышивают, подбирают ткани и готовят заказы к отправке. Показываем рабочее место и любимые работы."
-          />
-          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {STUDIO_SHOTS.map((shot, index) => (
-              <Reveal
-                key={shot.src}
-                delay={index * 0.06}
-                className={shot.wide ? "col-span-2 lg:row-span-2" : ""}
-              >
-                <figure className="group relative h-full overflow-hidden rounded-2xl border border-line bg-surface-2 sm:rounded-3xl">
-                  <img
-                    src={withBase(shot.src)}
-                    alt={shot.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className={
-                      shot.wide
-                        ? "aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-[1.04] lg:aspect-[4/3.55]"
-                        : "aspect-[4/3] h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-                    }
-                  />
-                  <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 pb-3.5 pt-10 text-sm font-semibold text-white">
-                    {shot.caption}
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
-          </div>
-          <p className="mt-4 text-xs text-muted">
-            Иллюстрации — временные: совсем скоро здесь появятся настоящие фотографии студии.
-          </p>
         </div>
       </section>
 

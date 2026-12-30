@@ -83,7 +83,7 @@ const jsonLd = {
   description: siteConfig.description,
   url: siteUrl,
   logo: `${siteUrl}/logo.png`,
-  image: [`${siteUrl}/og-image.jpg`, `${siteUrl}/images/studio.webp`],
+  image: [`${siteUrl}/og-image.jpg`],
   telephone: siteConfig.phoneRaw,
   priceRange: "₽₽",
   currenciesAccepted: "RUB",
