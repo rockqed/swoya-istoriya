@@ -111,21 +111,40 @@ function normalizeSettings(value: Partial<CalculatorSettings> | null | undefined
   return { rounding, minPrice };
 }
 
+interface QueryErrorLike {
+  message?: string | null;
+}
+
+const NETWORK_ERROR_TEXT = "Сервер не ответил. Проверьте соединение с интернетом и попробуйте ещё раз.";
+
+function isTransientError(error: QueryErrorLike | null | undefined): boolean {
+  const message = String(error?.message || "");
+  return /AbortError|TimeoutError|FetchError|Failed to fetch|NetworkError|Load failed|network request failed|aborted|ERR_TIMED_OUT|ERR_CONNECTION/i.test(
+    message,
+  );
+}
+
 function errorText(error: unknown, fallback: string): string {
   if (error instanceof Error) {
-    if (error.name === "AbortError" || /abort/i.test(error.message)) {
-      return "Сервер не ответил вовремя. Проверьте соединение и попробуйте ещё раз.";
+    if (error.name === "AbortError" || isTransientError({ message: error.message })) {
+      return NETWORK_ERROR_TEXT;
     }
     return error.message;
   }
   if (typeof error === "object" && error && "message" in error) {
-    return String((error as { message: unknown }).message);
+    const message = String((error as { message: unknown }).message);
+    return isTransientError({ message }) ? NETWORK_ERROR_TEXT : message;
   }
   return fallback;
 }
 
-/** Таймаут одного запроса к Supabase: лучше показать кэш/ошибку, чем вечный спиннер. */
-const DATA_TIMEOUT_MS = 12000;
+/**
+ * Таймаут одной попытки и повторы: на нестабильной сети (мобильный интернет, прокси) отдельное
+ * соединение к Supabase иногда «зависает» — новая попытка обычно проходит сразу.
+ */
+const DATA_ATTEMPT_TIMEOUT_MS = 5000;
+const DATA_ATTEMPTS = 3;
+const DATA_RETRY_PAUSE_MS = 250;
 const DATA_CACHE_KEY = "si-data-cache-v1";
 
 interface DataCache {
@@ -150,10 +169,33 @@ function readDataCache(): DataCache | null {
   }
 }
 
-function withTimeout<T>(run: (signal: AbortSignal) => PromiseLike<T>): Promise<T> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), DATA_TIMEOUT_MS);
-  return Promise.resolve(run(controller.signal)).finally(() => clearTimeout(timer));
+async function fetchResilient<T extends { error: QueryErrorLike | null }>(
+  run: (signal: AbortSignal) => PromiseLike<T>,
+): Promise<T> {
+  let lastResult: T | null = null;
+  let lastError: unknown = null;
+
+  for (let attempt = 0; attempt < DATA_ATTEMPTS; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), DATA_ATTEMPT_TIMEOUT_MS);
+    try {
+      const res = await run(controller.signal);
+      lastResult = res;
+      lastError = null;
+      if (!isTransientError(res.error)) return res;
+    } catch (err) {
+      lastResult = null;
+      lastError = err;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (attempt < DATA_ATTEMPTS - 1) {
+      await new Promise((resolve) => setTimeout(resolve, DATA_RETRY_PAUSE_MS));
+    }
+  }
+
+  if (lastResult) return lastResult;
+  throw lastError instanceof Error ? lastError : new Error(NETWORK_ERROR_TEXT);
 }
 
 /** Путь файла в bucket portfolio-images по его публичному URL (или null). */
@@ -255,10 +297,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     try {
       const supabase = getSupabase();
       const [portfolioRes, settingsRes] = await Promise.all([
-        withTimeout((signal) =>
+        fetchResilient((signal) =>
           supabase.from("portfolio").select("*").order("created_at", { ascending: false }).abortSignal(signal),
         ),
-        withTimeout((signal) =>
+        fetchResilient((signal) =>
           supabase
             .from("settings")
             .select("key, value")
@@ -269,6 +311,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
       const firstError = portfolioRes.error || settingsRes.error;
       if (firstError) {
+        if (isTransientError(firstError)) throw new Error(NETWORK_ERROR_TEXT);
         throw new Error(
           `Ошибка Supabase: ${firstError.message}. Проверьте, что SQL из supabase/schema.sql выполнен.`,
         );
@@ -300,7 +343,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   /** Цены калькулятора грузятся отдельно и не задерживают портфолио. */
   const loadPricing = useCallback(async () => {
     try {
-      const res = await withTimeout((signal) => getSupabase().from("pricing").select("*").abortSignal(signal));
+      const res = await fetchResilient((signal) => getSupabase().from("pricing").select("*").abortSignal(signal));
       if (res.error) return;
       const next = normalizePricing((res.data || []) as PricingItem[]);
       if (!mounted.current) return;
@@ -315,7 +358,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const loadFaq = useCallback(async () => {
     try {
-      const res = await withTimeout((signal) =>
+      const res = await fetchResilient((signal) =>
         getSupabase().from("faq").select("*").order("sort_order", { ascending: true }).abortSignal(signal),
       );
       if (res.error) return;
@@ -332,7 +375,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const loadReviews = useCallback(async () => {
     try {
-      const res = await withTimeout((signal) =>
+      const res = await fetchResilient((signal) =>
         getSupabase().from("reviews").select("*").order("created_at", { ascending: false }).abortSignal(signal),
       );
       if (res.error) return;
