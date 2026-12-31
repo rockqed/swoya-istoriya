@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import type { FaqItem } from "@/types";
@@ -13,6 +13,13 @@ interface AccordionProps {
 
 export function Accordion({ items, defaultOpenId = null }: AccordionProps) {
   const [openId, setOpenId] = useState<string | null>(defaultOpenId);
+
+  // Вопросы приходят из Supabase уже после первой отрисовки — открываем первый,
+  // когда данные загрузились (если пользователь ещё ничего не открывал сам).
+  useEffect(() => {
+    if (!defaultOpenId) return;
+    setOpenId((current) => current ?? defaultOpenId);
+  }, [defaultOpenId]);
 
   if (!items.length) {
     return (

@@ -9,19 +9,26 @@ import { buttonVariants } from "@/components/ui/Button";
 import { siteConfig } from "@/config/site";
 import { withBase } from "@/lib/utils";
 
-const title = "О нас — студия машинной вышивки «Своя история» в Чите";
+const title = "О студии «Своя история» — машинная вышивка в Чите";
 const description =
   "История студии «Своя история»: основатель и мастер Ирина, 10 лет опыта в машинной вышивке, более 3000 выполненных работ. Как строится работа — от макета до готовой вещи.";
 
 export const metadata: Metadata = {
-  title,
+  // Заголовок уже содержит название студии, поэтому не даём шаблону дописать его второй раз.
+  title: { absolute: title },
   description,
   alternates: { canonical: "/o-nas" },
   openGraph: {
-    title: `${title}`,
+    title,
     description,
     url: "/o-nas",
     images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "О студии «Своя история»" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og-image.jpg"],
   },
 };
 

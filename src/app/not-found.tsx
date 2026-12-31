@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/Button";
 import { NAV_LINKS } from "@/config/nav";
 
 export const metadata: Metadata = {
-  title: "Страница не найдена — 404",
+  title: { absolute: "Страница не найдена — Своя история" },
   description: "Такой страницы нет. Вернитесь на главную сайта студии машинной вышивки «Своя история».",
   robots: { index: false, follow: true },
 };
@@ -37,7 +37,7 @@ export default function NotFound() {
         </h1>
         <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
           Возможно, ссылка устарела или в адресе закралась опечатка. Начните с главной или загляните
-          в портфолио — там много идей для подарка, мерча и вышивки.
+          в услуги — расскажу, что можно вышить.
         </p>
 
         <div className="mt-7 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">

@@ -71,7 +71,7 @@ export function ReviewsView() {
                     rel="noopener noreferrer"
                     className={buttonVariants({ size: "md" })}
                   >
-                    Мы на Яндекс Картах
+                    Я на Яндекс Картах
                   </a>
                   <Link href="/portfolio" className={buttonVariants({ size: "md", variant: "outline" })}>
                     Посмотреть работы

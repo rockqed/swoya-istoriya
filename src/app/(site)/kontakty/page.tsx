@@ -14,14 +14,21 @@ const description =
   "Контакты студии машинной вышивки «Своя история»: Чита, ТЦ «Фестиваль», ул. Костюшко-Григоровича, 44, 2 этаж, бутик 55. Телефон +7 964 465-33-00, пн–пт 10:00–18:00.";
 
 export const metadata: Metadata = {
-  title,
+  // Заголовок уже содержит название студии, поэтому не даём шаблону дописать его второй раз.
+  title: { absolute: title },
   description,
   alternates: { canonical: "/kontakty" },
   openGraph: {
-    title: `${title}`,
+    title,
     description,
     url: "/kontakty",
     images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "Контакты студии «Своя история»" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: ["/og-image.jpg"],
   },
 };
 
@@ -37,7 +44,7 @@ export default function ContactsPage() {
             Приходите в гости или <span className="text-gradient">напишите мне</span>
           </>
         }
-        description="Студия находится в центре Читы, в ТЦ «Фестиваль». Можно прийти без записи в рабочие часы — покажу образцы, ткани и обсудим вашу идею."
+        description="Студия находится в центре Читы, в ТЦ «Фестиваль». Можно прийти без записи в рабочие часы — покажу образцы и ткани, помогу с идеей и макетом."
       />
 
       <section className="container py-10 sm:py-14">

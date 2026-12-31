@@ -626,7 +626,7 @@ export function CalculatorView() {
             Рассчитайте стоимость <span className="text-gradient">за минуту</span>
           </>
         }
-        description="Ответьте на пять простых вопросов — покажем предварительный диапазон цены, разберём её по формуле и сформируем готовый текст заказа, который можно скопировать и отправить мне."
+        description="Ответьте на пять простых вопросов — покажу предварительный диапазон цены, разберу расчёт по формуле и сформирую готовый текст заказа, который можно скопировать и отправить мне."
       />
 
       <section className="container py-6 sm:py-8 lg:py-9">
@@ -674,8 +674,8 @@ export function CalculatorView() {
                       <>
                         <StepTitle
                           n={1}
-                          title="Какое изделие вышиваем?"
-                          hint="Выберите основу — от неё зависит базовая стоимость и доступные места для вышивки."
+                          title="Выберите изделие"
+                          hint="От изделия зависит базовая стоимость и доступные места для вышивки."
                         />
                         <div className="mt-5 grid gap-3 sm:grid-cols-2">
                           {ITEM_TYPE_ORDER.map((type) => {
@@ -1134,7 +1134,7 @@ export function CalculatorView() {
                             <span className="mt-4 inline-flex w-fit items-center rounded-full bg-accent px-3 py-1 text-xs font-bold text-[#141414]">
                               {row && row.sewing_price > 0
                                 ? `+ ${formatPrice(row.sewing_price)} к стоимости`
-                                : "Стоимость рассчитаем индивидуально"}
+                                : "Стоимость рассчитаю индивидуально"}
                             </span>
                           </button>
                         </div>
@@ -1205,7 +1205,7 @@ export function CalculatorView() {
                 .
               </p>
               <p>
-                Расчёт предварительный и не является публичной офертой. Итоговую стоимость подтверждаем
+                Расчёт предварительный и не является публичной офертой. Итоговую стоимость подтвержу
                 после согласования макета и изделия.
               </p>
             </div>
@@ -1234,7 +1234,7 @@ export function CalculatorView() {
                       </span>
                       <p className="mt-3 font-display text-sm font-bold text-fg">Здесь появится схема</p>
                       <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-muted">
-                        Выберите изделие в шаге 1 — покажем, как будет смотреться вышивка.
+                        Выберите изделие в шаге 1 — покажу, как будет смотреться вышивка.
                       </p>
                     </div>
                   )}
@@ -1274,7 +1274,7 @@ export function CalculatorView() {
                   <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
                     {liveRangeText
                       ? `${liveRange && (liveRange.min.minApplied || liveRange.max.minApplied) ? "Учтена минимальная стоимость заказа. " : ""}Диапазон зависит от сложности вышивки — точную сумму мастер назовёт после просмотра макета.`
-                      : "Выберите изделие, размер и основу — покажем диапазон стоимости."}
+                      : "Выберите изделие, размер и основу — покажу диапазон стоимости."}
                   </p>
                 </div>
 

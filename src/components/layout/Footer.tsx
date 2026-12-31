@@ -14,6 +14,7 @@ const SERVICE_LINKS = [
 ];
 
 export function Footer() {
+  const year = new Date().getFullYear();
   return (
     <footer className="border-t border-line bg-surface/40">
       <div className="container py-12 lg:py-16">
@@ -94,7 +95,7 @@ export function Footer() {
 
       <div className="border-t border-line">
         <div className="container flex flex-col items-start gap-2 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 Своя история. Чита.</p>
+          <p>© {year} Своя история. Чита.</p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span>Машинная вышивка и пошив изделий</span>
             <Link href="/admin/login" className="transition hover:text-primary dark:hover:text-accent">

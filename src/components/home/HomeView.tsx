@@ -68,7 +68,7 @@ const PROCESS = [
   },
   {
     icon: Palette,
-    title: "Согласуем макет",
+    title: "Готовлю макет",
     text: "Подберу шрифт, цвета ниток и расположение. Посчитаю точную стоимость и срок.",
   },
   {
@@ -81,12 +81,6 @@ const PROCESS = [
     title: "Отдаю готовое",
     text: "Забирайте в студии в ТЦ «Фестиваль» или отправлю удобной доставкой по всей России.",
   },
-];
-
-const TRUST = [
-  { label: siteConfig.stats.works, text: "выполненных работ" },
-  { label: siteConfig.stats.experience, text: "в машинной вышивке" },
-  { label: siteConfig.stats.delivery, text: "отправляем заказы" },
 ];
 
 export function HomeView() {
@@ -116,7 +110,7 @@ export function HomeView() {
               <h1 className="mt-5 font-display text-[2.45rem] font-bold leading-[1.06] tracking-tight text-fg sm:text-6xl lg:text-[4.05rem]">
                 Ваша история,
                 <br />
-                вышитая <span className="text-gradient">с любовью</span>
+                вышитая <span className="text-gradient">с&nbsp;любовью</span>
               </h1>
             </Reveal>
             <Reveal delay={0.12}>
@@ -134,14 +128,6 @@ export function HomeView() {
               <Link href="/portfolio" className={buttonVariants({ size: "lg", variant: "outline" })}>
                 Смотреть портфолио
               </Link>
-            </Reveal>
-            <Reveal delay={0.24} className="mt-8 flex flex-wrap gap-x-6 gap-y-3">
-              {TRUST.map((item) => (
-                <div key={item.label} className="flex items-baseline gap-2">
-                  <span className="font-display text-lg font-bold text-fg">{item.label}</span>
-                  <span className="text-sm text-muted">{item.text}</span>
-                </div>
-              ))}
             </Reveal>
           </div>
 
@@ -165,7 +151,7 @@ export function HomeView() {
                 </span>
                 <div className="relative pb-10 sm:pb-0">
                   <p className="font-display text-2xl font-bold leading-tight text-white sm:text-[1.7rem]">
-                    История, вышитая вручную
+                    История, вышитая с душой
                   </p>
                   <p className="mt-2 max-w-[15rem] text-sm leading-snug text-white/75">
                     Имена, даты и логотипы на одежде и текстиле
@@ -201,7 +187,7 @@ export function HomeView() {
         <div className="container grid grid-cols-1 gap-6 py-8 sm:grid-cols-3 sm:py-10">
           {[
             { value: siteConfig.stats.works, label: "выполненных работ", note: "для частных клиентов и компаний" },
-            { value: siteConfig.stats.experience, label: "машинной вышивке", note: "люблю детали и аккуратность" },
+            { value: siteConfig.stats.experience, label: "в машинной вышивке", note: "люблю детали и аккуратность" },
             { value: siteConfig.stats.delivery, label: "доставка заказов", note: "отправляю по всей России" },
           ].map((stat, index) => (
             <Reveal key={stat.label} delay={index * 0.07} className="flex items-start gap-4">
@@ -412,7 +398,7 @@ export function HomeView() {
                 <div>
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/90">
                     <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-                    Начнём вашу историю
+                    Начните свою историю
                   </span>
                   <h2 className="mt-4 font-display text-3xl font-bold leading-[1.12] sm:text-4xl lg:text-[2.7rem]">
                     Расскажите идею — я воплощу её в вышивке
