@@ -1,9 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/comfortaa";
-import "@fontsource-variable/inter";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
-import { AppProviders } from "@/components/providers/AppProviders";
 
 const siteUrl = siteConfig.url;
 
@@ -149,7 +146,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <AppProviders>{children}</AppProviders>
+        {children}
       </body>
     </html>
   );

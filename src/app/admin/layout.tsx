@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { AdminProviders } from "@/components/providers/AdminProviders";
 
 export const metadata: Metadata = {
   title: "Панель управления",
@@ -13,5 +14,9 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <div className="min-h-dvh bg-bg text-fg">{children}</div>;
+  return (
+    <AdminProviders>
+      <div className="min-h-dvh bg-bg text-fg">{children}</div>
+    </AdminProviders>
+  );
 }

@@ -19,6 +19,15 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  /**
+   * Пока React не ожил, поля и кнопка выключены: иначе на медленном телефоне можно успеть
+   * отправить форму до гидратации, и браузер сделает обычный GET с логином и паролем в адресе.
+   */
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setReady(true);
+  }, []);
 
   useEffect(() => {
     if (!loading && user) {
@@ -28,7 +37,7 @@ export default function AdminLoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
+    if (!ready || submitting) return;
     setError(null);
     setSubmitting(true);
     try {
@@ -77,7 +86,7 @@ export default function AdminLoginPage() {
               вопросы и отзывы.
             </p>
 
-            <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+            <form className="mt-6 space-y-4" method="post" onSubmit={handleSubmit} noValidate>
               <div>
                 <label htmlFor="admin-login" className="label">
                   Логин или email
@@ -90,6 +99,7 @@ export default function AdminLoginPage() {
                   autoCapitalize="none"
                   spellCheck={false}
                   required
+                  disabled={!ready}
                   value={loginValue}
                   onChange={(event) => setLoginValue(event.target.value)}
                   placeholder="Логин или email"
@@ -109,6 +119,7 @@ export default function AdminLoginPage() {
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
                     required
+                    disabled={!ready}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     placeholder="••••••••"
@@ -117,6 +128,7 @@ export default function AdminLoginPage() {
                   />
                   <button
                     type="button"
+                    disabled={!ready}
                     onClick={() => setShowPassword((value) => !value)}
                     aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
                     aria-pressed={showPassword}
@@ -140,13 +152,13 @@ export default function AdminLoginPage() {
                 </p>
               ) : null}
 
-              <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-                {submitting ? (
+              <Button type="submit" size="lg" className="w-full" disabled={!ready || submitting}>
+                {!ready || submitting ? (
                   <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                 ) : (
                   <LogIn className="h-5 w-5" aria-hidden="true" />
                 )}
-                {submitting ? "Входим…" : "Войти"}
+                {!ready ? "Загружаем форму…" : submitting ? "Входим…" : "Войти"}
               </Button>
             </form>
 

@@ -3,16 +3,14 @@
 import type { ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 import { ToastProvider } from "./ToastProvider";
-import { AuthProvider } from "./AuthProvider";
 import { DataProvider } from "./DataProvider";
 
-export function AppProviders({ children }: { children: ReactNode }) {
+/** Провайдеры публичного сайта: без авторизации админки. */
+export function SiteProviders({ children }: { children: ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <ToastProvider>
-        <AuthProvider>
-          <DataProvider>{children}</DataProvider>
-        </AuthProvider>
+        <DataProvider>{children}</DataProvider>
       </ToastProvider>
     </MotionConfig>
   );

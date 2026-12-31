@@ -34,7 +34,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { SocialIcon } from "@/components/ui/SocialIcons";
 import { useToast } from "@/components/providers/ToastProvider";
-import { ProductMockup } from "./ProductMockup";
+import { ProductPreview } from "./ProductPreview";
 import { useData } from "@/components/providers/DataProvider";
 import { ITEM_TYPES, ITEM_TYPE_ORDER, POSITIONS } from "@/config/catalog";
 import { siteConfig } from "@/config/site";
@@ -602,17 +602,17 @@ export function CalculatorView() {
 
   const previewWidth = sizeValid ? widthNum : 0;
   const previewHeight = sizeValid ? heightNum : 0;
-  const mockup =
-    itemType ? (
-      <ProductMockup
-        itemType={itemType}
-        position={position}
-        widthCm={previewWidth}
-        heightCm={previewHeight}
-        refUrl={ref?.url ?? null}
-        zoom={zoom}
-      />
-    ) : null;
+  const previewProps = itemType
+    ? {
+        itemType,
+        position,
+        widthCm: previewWidth,
+        heightCm: previewHeight,
+        refUrl: ref?.url ?? null,
+        zoom,
+      }
+    : null;
+  const preview = previewProps ? <ProductPreview {...previewProps} /> : null;
 
   /* ------------------------------- render ------------------------------ */
 
@@ -986,7 +986,7 @@ export function CalculatorView() {
                           <p className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.14em] text-muted">
                             Предпросмотр на изделии
                           </p>
-                          {mockup ? <div className="mx-auto max-w-[280px]">{mockup}</div> : null}
+                          {preview ? <div className="mx-auto max-w-[300px]">{preview}</div> : null}
                         </div>
                       </>
                     ) : null}
@@ -1032,7 +1032,7 @@ export function CalculatorView() {
                           <p className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.14em] text-muted">
                             Предпросмотр на изделии
                           </p>
-                          {mockup ? <div className="mx-auto max-w-[260px]">{mockup}</div> : null}
+                          {preview ? <div className="mx-auto max-w-[280px]">{preview}</div> : null}
                         </div>
                       </>
                     ) : null}
@@ -1226,7 +1226,7 @@ export function CalculatorView() {
 
                 <div className="mt-2">
                   {itemType ? (
-                    <div className="mx-auto w-full max-w-[min(420px,32vh)]">{mockup}</div>
+                    <div className="mx-auto w-full max-w-[min(420px,32vh)]">{preview}</div>
                   ) : (
                     <div className="mx-auto mt-2 flex aspect-square w-full max-w-[min(420px,28vh)] flex-col items-center justify-center rounded-3xl border border-dashed border-line bg-surface/40 px-5 text-center">
                       <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary dark:bg-accent/10 dark:text-accent">
