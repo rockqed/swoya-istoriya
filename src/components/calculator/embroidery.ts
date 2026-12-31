@@ -1,6 +1,6 @@
 import type { ItemType, PositionId } from "@/types";
 
-/** Семейство изделия: определяет и 3D-модель, и 2D-схему-заглушку. */
+/** Семейство изделия: определяет 2D-схему и пределы области вышивки. */
 export type Family = "tshirt" | "hoodie" | "robe" | "towel" | "pillow" | "metric" | "patch";
 
 export const FAMILY_BY_ITEM: Record<ItemType, Family> = {
@@ -32,7 +32,6 @@ const LIMITS: Record<Family, Partial<Record<PositionId, SizeLimit>>> = {
     chest_right: { maxW: 12, maxH: 11 },
     back: { maxW: 30, maxH: 34 },
     sleeve: { maxW: 12, maxH: 11 },
-    hood: { maxW: 16, maxH: 9 },
     bottom: { maxW: 26, maxH: 16 },
     center: { maxW: 28, maxH: 28 },
   },
@@ -52,7 +51,6 @@ const LIMITS: Record<Family, Partial<Record<PositionId, SizeLimit>>> = {
     chest_right: { maxW: 12, maxH: 11 },
     back: { maxW: 28, maxH: 24 },
     sleeve: { maxW: 13, maxH: 10 },
-    hood: { maxW: 16, maxH: 9 },
     bottom: { maxW: 26, maxH: 16 },
     center: { maxW: 24, maxH: 24 },
   },
@@ -78,18 +76,28 @@ export function embroideryLimit(family: Family, position: PositionId | null): Si
   return LIMITS[family][position] ?? DEFAULT_LIMIT;
 }
 
-/** Размер вышивки на макете с учётом физических пределов изделия. */
-export function clampEmbroiderySize(
+export interface FittedSize {
+  /** Размер, который реально поместится на выбранном месте, см */
+  w: number;
+  h: number;
+  /** true, если введённый размер пришлось уменьшить */
+  clamped: boolean;
+}
+
+/**
+ * Вписывает вышивку в предел места с сохранением пропорций: например, 30 × 20 см
+ * на груди слева (максимум 12 × 11) превратятся в 12 × 8, а не 12 × 11.
+ */
+export function fitEmbroiderySize(
   family: Family,
   position: PositionId | null,
   widthCm: number,
   heightCm: number,
-): { w: number; h: number } {
+): FittedSize {
   const lim = embroideryLimit(family, position);
   const safeW = widthCm > 0 ? widthCm : 10;
   const safeH = heightCm > 0 ? heightCm : 7.5;
-  return {
-    w: Math.min(Math.max(safeW, 1), lim.maxW),
-    h: Math.min(Math.max(safeH, 1), lim.maxH),
-  };
+  const k = Math.min(1, lim.maxW / safeW, lim.maxH / safeH);
+  if (!Number.isFinite(k) || k >= 1) return { w: safeW, h: safeH, clamped: false };
+  return { w: safeW * k, h: safeH * k, clamped: true };
 }

@@ -210,6 +210,93 @@ body {
   }
 }
 
+/* -------------------------------------------------------------------------- */
+/*  2D-схемы изделий в калькуляторе: «ткань» и детали в цветах темы           */
+/* -------------------------------------------------------------------------- */
+
+.si-mockup {
+  --si-fabric-a: #ffffff;
+  --si-fabric-b: #e2e1ef;
+  --si-fabric-edge: #a5a4be;
+  --si-seam: #bfbed4;
+  --si-fabric-deep: #d9d8e8;
+  --si-wood: #d8b58b;
+  --si-wood-edge: #ac8358;
+  --si-shadow: 34 26 72;
+  --si-shadow-a: 0.11;
+  --si-emb-fill: rgb(152 204 50 / 0.16);
+  --si-emb-stroke: #77a324;
+  --si-emb-text: #5c8218;
+}
+
+.dark .si-mockup {
+  --si-fabric-a: #353541;
+  --si-fabric-b: #202028;
+  --si-fabric-edge: #5f5f75;
+  --si-seam: #4a4a5c;
+  --si-fabric-deep: #18181f;
+  --si-wood: #a2835d;
+  --si-wood-edge: #6f5539;
+  --si-shadow: 0 0 0;
+  --si-shadow-a: 0.55;
+  --si-emb-fill: rgb(181 231 77 / 0.1);
+  --si-emb-stroke: #b5e74d;
+  --si-emb-text: #c9f05c;
+}
+
+.si-fabric {
+  fill: var(--si-fabric-fill);
+}
+
+.si-fabric-solid {
+  fill: var(--si-fabric-a);
+}
+
+.si-fabric-deep {
+  fill: var(--si-fabric-deep);
+}
+
+.si-edge {
+  stroke: var(--si-fabric-edge);
+}
+
+.si-edge-fill {
+  fill: var(--si-fabric-edge);
+}
+
+.si-seam {
+  stroke: var(--si-seam);
+}
+
+.si-wood {
+  stroke: var(--si-wood);
+}
+
+.si-wood-fill {
+  fill: var(--si-wood);
+  stroke: var(--si-wood-edge);
+}
+
+.si-wood-edge {
+  stroke: var(--si-wood-edge);
+}
+
+.si-shadow {
+  fill: rgb(var(--si-shadow) / var(--si-shadow-a));
+}
+
+.si-emb-fill {
+  fill: var(--si-emb-fill);
+}
+
+.si-emb-stroke {
+  stroke: var(--si-emb-stroke);
+}
+
+.si-emb-text {
+  fill: var(--si-emb-text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
