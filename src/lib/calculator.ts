@@ -158,7 +158,6 @@ export function buildOrderText(input: OrderTextInput): string {
     `Размер: ${formatCm(input.width)} × ${formatCm(input.height)} см`,
     `Пошив: ${input.sewing ? "нужен" : "не нужен, принесу своё изделие"}`,
     `Ориентировочная стоимость: ${priceText}`,
-    "Точную сумму мастер подтвердит после просмотра макета — она зависит от сложности вышивки.",
   ];
   if (input.hasReference) {
     lines.push("Фото-референс: прикреплю к сообщению");

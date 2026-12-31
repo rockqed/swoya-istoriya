@@ -34,10 +34,10 @@ export default function ContactsPage() {
         eyebrow="Контакты"
         title={
           <>
-            Приходите в гости или <span className="text-gradient">напишите нам</span>
+            Приходите в гости или <span className="text-gradient">напишите мне</span>
           </>
         }
-        description="Мы находимся в центре Читы, в ТЦ «Фестиваль». Можно прийти без записи в рабочие часы — покажем образцы, ткани и обсудим вашу идею."
+        description="Студия находится в центре Читы, в ТЦ «Фестиваль». Можно прийти без записи в рабочие часы — покажу образцы, ткани и обсудим вашу идею."
       />
 
       <section className="container py-10 sm:py-14">
@@ -59,7 +59,7 @@ export default function ContactsPage() {
                       {siteConfig.phone}
                     </a>
                     <p className="mt-1 text-sm text-muted">
-                      Звонки — в рабочие часы. Написать нам также можно в MAX или во ВКонтакте.
+                      Звонки — в рабочие часы. Написать мне также можно в MAX или во ВКонтакте.
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2.5">
                       <a href={siteConfig.phoneHref} className={buttonVariants({ size: "sm" })}>
@@ -136,9 +136,9 @@ export default function ContactsPage() {
 
             <Reveal delay={0.18}>
               <div className="surface-card p-6">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Мы в соцсетях</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Я в соцсетях</p>
                 <p className="mt-1 text-sm leading-relaxed text-muted">
-                  Пишите в удобный мессенджер или соцсеть — покажем свежие работы и ответим на вопросы.
+                  Пишите в удобный мессенджер или соцсеть — покажу свежие работы и отвечу на вопросы.
                 </p>
                 <SocialLinks variant="pill" className="mt-4" />
               </div>
@@ -164,7 +164,7 @@ export default function ContactsPage() {
                     <Navigation className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div>
-                    <h2 className="font-display text-base font-bold text-fg">Как нас найти</h2>
+                    <h2 className="font-display text-base font-bold text-fg">Как меня найти</h2>
                     <p className="mt-1 text-sm leading-relaxed text-muted">
                       ТЦ «Фестиваль», 2 этаж, бутик 55. От входа в торговый центр — на второй этаж,
                       ориентир — вывеска «Своя история».
@@ -203,8 +203,8 @@ export default function ContactsPage() {
 
       <CtaBand
         className="pt-4"
-        title="Удобнее написать? Мы на связи"
-        description="Опишите идею в двух словах и приложите фото или референс — подскажем, как лучше сделать, и сориентируем по цене."
+        title="Удобнее написать? Я на связи"
+        description="Опишите идею в двух словах и приложите фото или референс — подскажу, как лучше сделать, и сориентирую по цене."
       />
     </>
   );

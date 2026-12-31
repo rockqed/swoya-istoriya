@@ -60,12 +60,12 @@ export function PortfolioModal({ item, onClose }: PortfolioModalProps) {
                     <span className="ml-2 align-middle text-xs font-medium text-muted">ориентировочно</span>
                   </>
                 ) : (
-                  "рассчитаем индивидуально"
+                  "рассчитаю индивидуально"
                 )}
               </p>
               <p className="mt-2 text-xs leading-relaxed text-muted">
                 Итоговая цена зависит от изделия, размера вышивки и сложности рисунка. Точную сумму
-                подскажем после согласования макета.
+                подскажу после согласования макета.
               </p>
             </div>
 

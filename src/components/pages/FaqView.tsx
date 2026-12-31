@@ -24,7 +24,7 @@ export function FaqView() {
             Коротко о том, как <span className="text-gradient">всё устроено</span>
           </>
         }
-        description="Собрали ответы на вопросы, которые задают чаще всего. Если не нашли свой — позвоните или напишите во ВКонтакте: с радостью подскажем."
+        description="Собрала ответы на вопросы, которые задают чаще всего. Если не нашли свой — позвоните или напишите во ВКонтакте: с радостью подскажу."
       />
 
       <section className="container py-10 sm:py-14">
@@ -40,7 +40,7 @@ export function FaqView() {
               </span>
               <h2 className="mt-4 font-display text-xl font-bold text-fg">Не нашли ответ?</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted">
-                Задайте вопрос в удобном канале — обычно отвечаем в течение рабочего дня.
+                Задайте вопрос в удобном канале — обычно отвечаю в течение рабочего дня.
               </p>
               <div className="mt-5 flex flex-col gap-2.5">
                 <a

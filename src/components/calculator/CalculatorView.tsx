@@ -626,7 +626,7 @@ export function CalculatorView() {
             Рассчитайте стоимость <span className="text-gradient">за минуту</span>
           </>
         }
-        description="Ответьте на пять простых вопросов — покажем предварительный диапазон цены, разберём её по формуле и сформируем готовый текст заказа, который можно скопировать и отправить нам."
+        description="Ответьте на пять простых вопросов — покажем предварительный диапазон цены, разберём её по формуле и сформируем готовый текст заказа, который можно скопировать и отправить мне."
       />
 
       <section className="container py-6 sm:py-8 lg:py-9">
@@ -877,7 +877,7 @@ export function CalculatorView() {
                         <p className="mt-4 flex items-start gap-2 rounded-2xl bg-primary/[0.06] px-4 py-3 text-xs leading-relaxed text-muted dark:bg-accent/[0.06]">
                           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary dark:text-accent" aria-hidden="true" />
                           Референс хранится только в памяти браузера до обновления страницы. Если хотите
-                          показать картинку менеджеру — просто приложите её к сообщению с заказом.
+                          показать мастеру — просто приложите её к сообщению с заказом.
                         </p>
                       </>
                     ) : null}
@@ -997,7 +997,7 @@ export function CalculatorView() {
                         <StepTitle
                           n={4}
                           title="Где разместить вышивку?"
-                          hint="Доступные места зависят от выбранного изделия. Точное расположение всегда можно уточнить у менеджера перед началом работы."
+                          hint="Доступные места зависят от выбранного изделия. Точное расположение всегда можно уточнить у мастера перед началом работы."
                         />
                         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                           {allowedPositions.map((pos) => {
@@ -1043,7 +1043,7 @@ export function CalculatorView() {
                         <StepTitle
                           n={5}
                           title="Что будет основой?"
-                          hint="Если у вас уже есть изделие — выберите первый вариант. Если нет, подберём ткань и сошьём изделие под вышивку."
+                          hint="Если у вас уже есть изделие — выберите первый вариант. Если нет, подберу ткань и сошью изделие под вышивку."
                         />
                         <div className="mt-5 grid gap-3 sm:grid-cols-2">
                           <button
@@ -1128,7 +1128,7 @@ export function CalculatorView() {
                             </span>
                             <span className="mt-4 font-display text-lg font-bold text-fg">Нужен пошив</span>
                             <span className="mt-1 text-sm leading-relaxed text-muted">
-                              Подберём ткань и фурнитуру, сошьём изделие под размер и расположение
+                              Подберу ткань и фурнитуру, сошью изделие под размер и расположение
                               вышивки.
                             </span>
                             <span className="mt-4 inline-flex w-fit items-center rounded-full bg-accent px-3 py-1 text-xs font-bold text-[#141414]">
@@ -1141,7 +1141,7 @@ export function CalculatorView() {
                         {sewing === true && row && row.sewing_price === 0 ? (
                           <p className="mt-4 flex items-start gap-2 rounded-2xl bg-primary/[0.06] px-4 py-3 text-xs leading-relaxed text-muted dark:bg-accent/[0.06]">
                             <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary dark:text-accent" aria-hidden="true" />
-                            Для этого изделия пошив оценивается индивидуально — менеджер свяжется с вами
+                            Для этого изделия пошив оценивается индивидуально — мастер свяжется с вами
                             и назовёт точную сумму после обсуждения деталей.
                           </p>
                         ) : null}
@@ -1428,7 +1428,7 @@ function ResultContent({ result, copied, onCopy, onVk, onEdit, onReset }: Result
       <div className="mt-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-display text-base font-bold text-fg">Текст заказа</h3>
-          <span className="text-xs text-muted">Скопируйте и отправьте нам в удобном мессенджере</span>
+          <span className="text-xs text-muted">Скопируйте и отправьте мне в удобном мессенджере</span>
         </div>
         <pre className="mt-3 whitespace-pre-wrap break-words rounded-2xl border border-line bg-surface/70 p-4 font-sans text-sm leading-relaxed text-fg/90">
           {result.text}

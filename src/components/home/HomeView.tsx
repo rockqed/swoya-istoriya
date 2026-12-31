@@ -37,7 +37,7 @@ const SERVICES = [
     title: "Вышивка на изделиях",
     description:
       "Именная и подарочная вышивка на ваших вещах: халаты, полотенца, худи, футболки, детские вещи и метрики.",
-    points: ["Имена, даты и тёплые надписи", "Разработаем макет с нуля", "Работаем с вашим изделием"],
+    points: ["Имена, даты и тёплые надписи", "Разработаю макет с нуля", "Работаю с вашим изделием"],
     href: "/uslugi#vyshivka",
   },
   {
@@ -46,7 +46,7 @@ const SERVICES = [
     title: "Корпоративная вышивка и мерч",
     description:
       "Логотипы на футболках, поло, худи и фартуках — для команд, кофеен, автопарков и мероприятий.",
-    points: ["Вышивка в цветах вашего бренда", "Партии от одного изделия", "Работаем с организациями"],
+    points: ["Вышивка в цветах вашего бренда", "Партии от одного изделия", "Работаю с организациями"],
     href: "/uslugi#korporativ",
   },
   {
@@ -54,7 +54,7 @@ const SERVICES = [
     icon: Scissors,
     title: "Пошив изделий и ткани",
     description:
-      "Подберём ткань и сошьём изделие под вышивку, если нужной вещи нет в наличии или нужен особый размер.",
+      "Подберу ткань и сошью изделие под вышивку, если нужной вещи нет в наличии или нужен особый размер.",
     points: ["Подбор ткани и фурнитуры", "Пошив под размер вышивки", "Индивидуальные заказы"],
     href: "/uslugi#poshiv",
   },
@@ -64,22 +64,22 @@ const PROCESS = [
   {
     icon: MessageSquareText,
     title: "Расскажите идею",
-    text: "Напишите во ВКонтакте или приходите в студию. Поможем сформулировать, что и где вышить.",
+    text: "Напишите во ВКонтакте или приходите в студию. Помогу сформулировать, что и где вышить.",
   },
   {
     icon: Palette,
     title: "Согласуем макет",
-    text: "Подберём шрифт, цвета ниток и расположение. Посчитаем точную стоимость и срок.",
+    text: "Подберу шрифт, цвета ниток и расположение. Посчитаю точную стоимость и срок.",
   },
   {
     icon: Sparkles,
-    title: "Вышиваем",
-    text: "Аккуратно вышиваем на профессиональном оборудовании и проверяем каждую деталь.",
+    title: "Вышиваю",
+    text: "Аккуратно вышиваю на профессиональном оборудовании и проверяю каждую деталь.",
   },
   {
     icon: Truck,
-    title: "Отдаём готовое",
-    text: "Забирайте в студии в ТЦ «Фестиваль» или отправим удобной доставкой по всей России.",
+    title: "Отдаю готовое",
+    text: "Забирайте в студии в ТЦ «Фестиваль» или отправлю удобной доставкой по всей России.",
   },
 ];
 
@@ -121,8 +121,8 @@ export function HomeView() {
             </Reveal>
             <Reveal delay={0.12}>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-                Вышиваем имена, памятные даты и логотипы на одежде, полотенцах и аксессуарах.
-                Поможем придумать идею, подберём ткань и сошьём изделие — чтобы подарок стал
+                Вышиваю имена, памятные даты и логотипы на одежде, полотенцах и аксессуарах.
+                Помогу придумать идею, подберу ткань и сошью изделие — чтобы подарок стал
                 по-настоящему личным.
               </p>
             </Reveal>
@@ -201,8 +201,8 @@ export function HomeView() {
         <div className="container grid grid-cols-1 gap-6 py-8 sm:grid-cols-3 sm:py-10">
           {[
             { value: siteConfig.stats.works, label: "выполненных работ", note: "для частных клиентов и компаний" },
-            { value: siteConfig.stats.experience, label: "машинной вышивке", note: "любим детали и аккуратность" },
-            { value: siteConfig.stats.delivery, label: "доставка заказов", note: "отправляем по всей России" },
+            { value: siteConfig.stats.experience, label: "машинной вышивке", note: "люблю детали и аккуратность" },
+            { value: siteConfig.stats.delivery, label: "доставка заказов", note: "отправляю по всей России" },
           ].map((stat, index) => (
             <Reveal key={stat.label} delay={index * 0.07} className="flex items-start gap-4">
               <span className="font-display text-4xl font-bold leading-none text-primary dark:text-accent sm:text-[2.75rem]">
@@ -222,7 +222,7 @@ export function HomeView() {
         <div className="container">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <SectionHeading
-              eyebrow="Чем помогаем"
+              eyebrow="Чем могу помочь"
               title="Три направления — один внимательный подход"
               description="От именной вышивки на подарке до корпоративной партии мерча и пошива изделия с нуля."
             />
@@ -296,7 +296,7 @@ export function HomeView() {
         <div className="bg-dots pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
         <div className="container relative">
           <SectionHeading
-            eyebrow="Как мы работаем"
+            eyebrow="Как я работаю"
             title="От идеи до готовой вещи — четыре простых шага"
             align="center"
           />
@@ -415,11 +415,11 @@ export function HomeView() {
                     Начнём вашу историю
                   </span>
                   <h2 className="mt-4 font-display text-3xl font-bold leading-[1.12] sm:text-4xl lg:text-[2.7rem]">
-                    Расскажите идею — мы вышьем её вместе
+                    Расскажите идею — я воплощу её в вышивке
                   </h2>
                   <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80">
-                    Посчитайте предварительную стоимость в калькуляторе за минуту или напишите нам во
-                    ВКонтакте: подскажем по макету, тканям и срокам.
+                    Посчитайте предварительную стоимость в калькуляторе за минуту или напишите мне во
+                    ВКонтакте: подскажу по макету, тканям и срокам.
                   </p>
                 </div>
                 <div className="flex flex-col gap-3">
