@@ -10,6 +10,8 @@ import { useData } from "@/components/providers/DataProvider";
 import { siteConfig } from "@/config/site";
 import { formatDate } from "@/lib/utils";
 
+const TWO_GIS_URL = "https://2gis.ru/chita/firm/70000001052379539";
+
 function Stars({ rating }: { rating: number }) {
   return (
     <span className="inline-flex items-center gap-0.5" aria-label={`Оценка ${rating} из 5`}>
@@ -85,28 +87,48 @@ export function ReviewsView() {
             </div>
           </Reveal>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {reviews.map((review, index) => (
-              <Reveal key={review.id} delay={Math.min(index * 0.06, 0.3)} className="h-full">
-                <figure className="surface-card flex h-full flex-col p-6">
-                  <Quote className="h-6 w-6 text-primary/40 dark:text-accent/50" aria-hidden="true" />
-                  <blockquote className="mt-3 flex-1 whitespace-pre-line text-[15px] leading-relaxed text-fg/90">
-                    {review.text}
-                  </blockquote>
-                  <figcaption className="mt-5 border-t border-line pt-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-display text-base font-bold text-fg">{review.author}</span>
-                      <Stars rating={review.rating} />
-                    </div>
-                    <p className="mt-1 text-xs text-muted">
-                      {review.source}
-                      {review.created_at ? ` · ${formatDate(review.created_at)}` : ""}
-                    </p>
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
-          </div>
+          <>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {reviews.map((review, index) => (
+                <Reveal key={review.id} delay={Math.min(index * 0.06, 0.3)} className="h-full">
+                  <figure className="surface-card flex h-full flex-col p-6">
+                    <Quote className="h-6 w-6 text-primary/40 dark:text-accent/50" aria-hidden="true" />
+                    <blockquote className="mt-3 flex-1 whitespace-pre-line text-[15px] leading-relaxed text-fg/90">
+                      {review.text}
+                    </blockquote>
+                    <figcaption className="mt-5 border-t border-line pt-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-display text-base font-bold text-fg">{review.author}</span>
+                        <Stars rating={review.rating} />
+                      </div>
+                      <p className="mt-1 text-xs text-muted">
+                        {review.source}
+                        {review.created_at ? ` · ${formatDate(review.created_at)}` : ""}
+                      </p>
+                    </figcaption>
+                  </figure>
+                </Reveal>
+              ))}
+            </div>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <a
+                href={siteConfig.map.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ size: "md", variant: "outline" })}
+              >
+                Я на Яндекс Картах
+              </a>
+              <a
+                href={TWO_GIS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonVariants({ size: "md", variant: "outline" })}
+              >
+                Я в 2ГИС
+              </a>
+            </div>
+          </>
         )}
       </section>
 
