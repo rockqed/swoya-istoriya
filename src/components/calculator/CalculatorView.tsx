@@ -28,13 +28,13 @@ import {
   Sparkles,
   Trash2,
   Upload,
-  X,
   Zap,
   ZoomIn,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { SocialIcon } from "@/components/ui/SocialIcons";
 import { useToast } from "@/components/providers/ToastProvider";
 import { ProductMockup } from "./ProductMockup";
@@ -1425,37 +1425,21 @@ export function CalculatorView() {
                             <label htmlFor="desired-date" className="label">
                               Дата (дд.мм.гггг)
                             </label>
-                            <div className="flex items-center gap-2">
-                              <input
-                                id="desired-date"
-                                type="date"
-                                value={desiredDate}
-                                min={minDate || undefined}
-                                onFocus={() => {
-                                  // При нажатии на календарь ставим сегодняшнюю дату, чтобы
-                                  // он открылся на текущем месяце с выделенным сегодня.
-                                  if (!desiredDate) setDesiredDate(minDate || todayIso());
-                                }}
-                                onClick={() => {
-                                  if (!desiredDate) setDesiredDate(minDate || todayIso());
-                                }}
-                                onChange={(event) => setDesiredDate(event.target.value)}
-                                aria-invalid={desiredDateError ? true : undefined}
-                                aria-describedby={desiredDateError ? "desired-date-error" : "desired-date-hint"}
-                                className="field"
-                              />
-                              {desiredDate ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setDesiredDate("")}
-                                  aria-label="Очистить желаемую дату"
-                                  title="Очистить дату"
-                                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-muted transition hover:border-red-400/60 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-accent"
-                                >
-                                  <X className="h-4 w-4" aria-hidden="true" />
-                                </button>
-                              ) : null}
-                            </div>
+                            <DatePicker
+                              id="desired-date"
+                              value={desiredDate}
+                              min={minDate || undefined}
+                              placeholder="Выберите дату"
+                              invalid={Boolean(desiredDateError)}
+                              describedBy={desiredDateError ? "desired-date-error" : "desired-date-hint"}
+                              onBeforeOpen={() => {
+                                // При нажатии на поле ставим сегодняшнюю дату, чтобы календарь
+                                // открылся на текущем месяце с выделенным сегодняшним днём.
+                                if (!desiredDate) setDesiredDate(minDate || todayIso());
+                              }}
+                              onChange={setDesiredDate}
+                              onClear={() => setDesiredDate("")}
+                            />
                             {desiredDateError ? (
                               <p
                                 id="desired-date-error"

@@ -154,6 +154,27 @@ body {
   }
 }
 
+@keyframes si-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.si-pop-in {
+  animation: si-pop-in 0.16s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .si-pop-in {
+    animation: none;
+  }
+}
+
 @layer utilities {
   .bg-grid {
     background-image: linear-gradient(to right, rgb(var(--line) / 0.5) 1px, transparent 1px),
