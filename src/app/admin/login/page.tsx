@@ -169,7 +169,8 @@ export default function AdminLoginPage() {
           </div>
 
           <p className="mt-5 text-center text-xs leading-relaxed text-muted">
-            Если вы забыли пароль — его можно сбросить в панели Supabase (Authentication → Users).
+            Пароль можно сменить в панели управления в разделе «Доступ», а если вы забыли его совсем —
+            сбросить в Supabase (Authentication → Users).
           </p>
         </div>
       </main>

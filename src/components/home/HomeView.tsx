@@ -371,8 +371,8 @@ export function HomeView() {
               </span>
               <p className="mt-4 font-display text-lg font-bold text-fg">Первые работы скоро появятся</p>
               <p className="mt-1 max-w-md text-sm leading-relaxed text-muted">
-                Портфолио уже пополняется. А пока можно посмотреть услуги или рассчитать стоимость
-                вышивки в калькуляторе.
+                Портфолио уже пополняется. А пока можно посмотреть услуги или собрать заказ
+                на вышивку в конструкторе.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <Link href="/uslugi" className={buttonVariants({ variant: "outline", size: "md" })}>
@@ -407,8 +407,8 @@ export function HomeView() {
                     Расскажите идею — я воплощу её в вышивке
                   </h2>
                   <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80">
-                    Посчитайте предварительную стоимость в калькуляторе за минуту или напишите мне во
-                    ВКонтакте: подскажу по макету, тканям и срокам.
+                    Соберите заказ в конструкторе за минуту или напишите мне во ВКонтакте:
+                    подскажу по макету, тканям и срокам.
                   </p>
                 </div>
                 <div className="flex flex-col gap-3">

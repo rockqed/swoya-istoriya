@@ -83,9 +83,11 @@ const jsonLd = {
   logo: `${siteUrl}/logo.png`,
   image: [`${siteUrl}/og-image.jpg`],
   telephone: siteConfig.phoneRaw,
-  priceRange: "₽₽",
+  priceRange: "от 800 ₽",
   currenciesAccepted: "RUB",
   paymentAccepted: "Наличные, банковская карта, перевод",
+  slogan: "Ваша история, вышитая с любовью",
+  founder: { "@type": "Person", name: "Ирина" },
   address: {
     "@type": "PostalAddress",
     streetAddress: "ул. Костюшко-Григоровича, 44, ТЦ «Фестиваль», 2 этаж, бутик 55",
@@ -107,15 +109,56 @@ const jsonLd = {
       closes: siteConfig.hours.close,
     },
   ],
-  sameAs: [siteConfig.socials.vk.url, siteConfig.socials.instagram.url],
+  sameAs: [
+    siteConfig.socials.vk.url,
+    siteConfig.socials.instagram.url,
+    siteConfig.socials.max.url,
+  ],
+  hasMap: siteConfig.map.externalUrl,
   areaServed: [
     { "@type": "City", name: "Чита" },
     { "@type": "Country", name: "Россия" },
   ],
+  contactPoint: [
+    {
+      "@type": "ContactPoint",
+      telephone: siteConfig.phoneRaw,
+      contactType: "customer service",
+      availableLanguage: ["Russian"],
+      areaServed: "RU",
+    },
+  ],
   makesOffer: [
-    { "@type": "Offer", itemOffered: { "@type": "Service", name: "Машинная вышивка на изделиях" } },
-    { "@type": "Offer", itemOffered: { "@type": "Service", name: "Корпоративная вышивка и мерч" } },
-    { "@type": "Offer", itemOffered: { "@type": "Service", name: "Пошив изделий под вышивку" } },
+    {
+      "@type": "Offer",
+      itemOffered: {
+        "@type": "Service",
+        name: "Машинная вышивка на изделиях",
+        description:
+          "Имена, даты, логотипы и рисунки на халатах, полотенцах, худи, футболках, подушках и метриках",
+      },
+      priceSpecification: {
+        "@type": "PriceSpecification",
+        priceCurrency: "RUB",
+        minPrice: 800,
+      },
+    },
+    {
+      "@type": "Offer",
+      itemOffered: {
+        "@type": "Service",
+        name: "Корпоративная вышивка и мерч",
+        description: "Брендирование одежды, шевроны и нашивки, партии от одного изделия",
+      },
+    },
+    {
+      "@type": "Offer",
+      itemOffered: {
+        "@type": "Service",
+        name: "Пошив изделий под вышивку",
+        description: "Подбор ткани, пошив и вышивка под ключ",
+      },
+    },
   ],
 };
 

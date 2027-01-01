@@ -565,7 +565,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         .from("settings")
         .upsert({ key: "calculator", value: cleanSettings }, { onConflict: "key" });
       if (settingsError) {
-        throw new Error(`Не удалось сохранить настройки калькулятора: ${settingsError.message}`);
+        throw new Error(`Не удалось сохранить настройки конструктора заказа: ${settingsError.message}`);
       }
       await Promise.all([loadPricing(), loadCore()]);
     },

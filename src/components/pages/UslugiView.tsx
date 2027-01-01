@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -17,9 +18,11 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { CtaBand } from "@/components/ui/CtaBand";
 import { buttonVariants } from "@/components/ui/Button";
 import { useData } from "@/components/providers/DataProvider";
+import { ITEM_TYPES, ITEM_TYPE_ORDER } from "@/config/catalog";
 import { siteConfig } from "@/config/site";
-import { cn, withBase } from "@/lib/utils";
-import type { Category, PortfolioItem } from "@/types";
+import { calculatePriceRange, findPricingRow } from "@/lib/calculator";
+import { cn, formatPrice, withBase } from "@/lib/utils";
+import type { CalculatorSettings, Category, ItemType, PortfolioItem, PricingItem } from "@/types";
 
 interface ServiceSection {
   id: string;
@@ -98,7 +101,7 @@ const SECTIONS: ServiceSection[] = [
     lead: "Подберу ткань и сошью изделие специально под вашу вышивку.",
     paragraphs: [
       "Не обязательно искать готовое изделие в магазинах: помогу выбрать ткань, фурнитуру и цвет, а затем сошью вещь под нужный размер и размещение вышивки.",
-      "Пошив можно добавить прямо в калькуляторе — выберите пункт «Нужен пошив», и стоимость сразу появится в расчёте. Если изделие нестандартное, итоговую цену уточню после обсуждения.",
+      "Пошив можно добавить прямо в конструкторе заказа — выберите пункт «Нужен пошив», и стоимость сразу появится в расчёте. Если изделие нестандартное, итоговую цену уточню после обсуждения.",
     ],
     bullets: [
       "Халаты, фартуки и домашний текстиль",
@@ -150,6 +153,41 @@ const EXTRAS = [
   },
 ];
 
+/** Ориентир для таблицы цен: небольшая простая вышивка 10 × 10 см (100 см²). */
+const PRICE_REFERENCE_CM = 10;
+
+interface PriceRow {
+  type: ItemType;
+  label: string;
+  /** «от» на своём изделии (без пошива, обычный заказ, простая вышивка) */
+  ownFrom: number;
+  /** «от» с пошивом изделия; null — пошив считается индивидуально */
+  sewFrom: number | null;
+}
+
+/** Считает «от … ₽» по тем же формулам, что и конструктор заказа, используя актуальный прайс. */
+function calculatePriceTable(pricing: PricingItem[], settings: CalculatorSettings): PriceRow[] {
+  return ITEM_TYPE_ORDER.map((type) => {
+    const common = {
+      itemType: type,
+      width: PRICE_REFERENCE_CM,
+      height: PRICE_REFERENCE_CM,
+      priority: false,
+      pricing,
+      settings,
+    };
+    const own = calculatePriceRange({ ...common, sewing: false });
+    const row = findPricingRow(pricing, type);
+    const sew = row.sewing_price > 0 ? calculatePriceRange({ ...common, sewing: true }) : null;
+    return {
+      type,
+      label: ITEM_TYPES[type].label,
+      ownFrom: Math.min(own.min.total, own.max.total),
+      sewFrom: sew ? Math.min(sew.min.total, sew.max.total) : null,
+    };
+  });
+}
+
 function pickGallery(items: PortfolioItem[], categories: Category[]): { url: string; title: string }[] {
   return items
     .filter((item) => categories.includes(item.category))
@@ -158,7 +196,8 @@ function pickGallery(items: PortfolioItem[], categories: Category[]): { url: str
 }
 
 export function UslugiView() {
-  const { portfolio } = useData();
+  const { portfolio, pricing, settings } = useData();
+  const priceRows = useMemo(() => calculatePriceTable(pricing, settings), [pricing, settings]);
 
   return (
     <>
@@ -181,6 +220,12 @@ export function UslugiView() {
               {section.title}
             </a>
           ))}
+          <a
+            href="#ceny"
+            className="inline-flex min-h-[44px] items-center rounded-full border border-line bg-surface/70 px-4 text-sm font-semibold text-fg transition hover:border-primary/50 hover:text-primary dark:hover:border-accent/50 dark:hover:text-accent"
+          >
+            Цены
+          </a>
         </nav>
       </PageHeader>
 
@@ -312,12 +357,78 @@ export function UslugiView() {
           );
         })}
 
+        {/* Цены */}
+        <section id="ceny" className="container scroll-mt-24">
+          <SectionHeading
+            eyebrow="Цены"
+            title="Сколько стоит вышивка"
+            description="Ориентир — небольшая простая вышивка 10 × 10 см (имя, дата или небольшой логотип). Точная стоимость зависит от размера рисунка и его сложности — её посчитает конструктор заказа."
+          />
+          <Reveal className="mt-8">
+            <div className="surface-card overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <caption className="sr-only">
+                    Цены на машинную вышивку и пошив изделий — ориентировочные значения «от»
+                  </caption>
+                  <thead className="border-b border-line bg-surface-2/60 text-xs uppercase tracking-[0.12em] text-muted">
+                    <tr>
+                      <th scope="col" className="px-4 py-3.5 font-semibold sm:px-6">
+                        Изделие
+                      </th>
+                      <th scope="col" className="px-4 py-3.5 text-right font-semibold sm:px-6">
+                        На своём изделии
+                      </th>
+                      <th scope="col" className="px-4 py-3.5 text-right font-semibold sm:px-6">
+                        С пошивом под ключ
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {priceRows.map((row, index) => (
+                      <tr key={row.type} className={cn(index > 0 && "border-t border-line")}>
+                        <th scope="row" className="px-4 py-3.5 font-medium text-fg sm:px-6">
+                          {row.label}
+                        </th>
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right font-display font-bold tabular-nums text-fg sm:px-6">
+                          от {formatPrice(row.ownFrom)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3.5 text-right font-display font-bold tabular-nums text-fg sm:px-6">
+                          {row.sewFrom !== null ? (
+                            <>от {formatPrice(row.sewFrom)}</>
+                          ) : (
+                            <span className="font-sans text-xs font-medium text-muted">по запросу</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-col gap-3 border-t border-line bg-surface-2/40 px-4 py-4 text-xs leading-relaxed text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <p className="max-w-2xl">
+                  Расчёт для простой вышивки 10 × 10 см, без наценки за срочность. Сложный рисунок
+                  считается с коэффициентом, крупная вышивка — по площади. Цены предварительные и не
+                  являются публичной офертой.
+                </p>
+                <Link
+                  href="/kalkulyator"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-primary transition hover:gap-2.5 dark:text-accent"
+                >
+                  Рассчитать точнее
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </Reveal>
+        </section>
+
         {/* Сроки изготовления */}
         <section className="container">
           <SectionHeading
             eyebrow="Сроки"
             title="Сколько времени занимает заказ"
-            description="Это сроки для приоритетного заказа — его можно выбрать в калькуляторе, я возьму его вне очереди, а наценка сразу войдёт в расчёт. Обычные заказы выполняю в порядке очереди; точную дату назову после согласования макета."
+            description="Это сроки для приоритетного заказа — его можно выбрать в конструкторе заказа, я возьму его вне очереди, а наценка сразу войдёт в расчёт. Обычные заказы выполняю в порядке очереди; точную дату назову после согласования макета."
           />
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             {TERMS.map((term, index) => {

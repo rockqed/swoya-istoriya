@@ -11,7 +11,7 @@ const SERVICE_LINKS = [
   { href: "/uslugi#korporativ", label: "Корпоративная вышивка и мерч" },
   { href: "/uslugi#poshiv", label: "Пошив изделий и ткани" },
   { href: "/portfolio", label: "Портфолио работ" },
-  { href: "/kalkulyator", label: "Калькулятор стоимости" },
+  { href: "/kalkulyator", label: "Конструктор заказа" },
 ];
 
 export function Footer() {

@@ -372,7 +372,7 @@ export function AdminPrices() {
         <div>
           <h1 className="font-display text-2xl font-bold text-fg sm:text-3xl">Цены и формулы</h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">
-            Всё, что вы измените здесь, сразу пересчитает калькулятор на сайте. Формула остаётся
+            Всё, что вы измените здесь, сразу пересчитает конструктор заказа на сайте. Формула остаётся
             прежней — меняются только числа.
           </p>
         </div>
@@ -549,7 +549,7 @@ export function AdminPrices() {
 
       <p className="mt-5 flex items-start gap-2 px-1 text-xs leading-relaxed text-muted">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary dark:text-accent" aria-hidden="true" />
-        После сохранения новые цены сразу появятся в калькуляторе на сайте: они хранятся в
+        После сохранения новые цены сразу появятся в конструкторе заказа на сайте: они хранятся в
         таблицах pricing и settings в Supabase.
       </p>
 

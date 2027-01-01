@@ -4,8 +4,10 @@
 --  Скрипт безопасно запускать повторно (идемпотентный).
 --
 --  Что создаётся:
---    • таблицы portfolio, pricing, settings, faq, reviews
---    • RLS: чтение — всем, запись — только авторизованному администратору
+--    • таблицы portfolio, pricing, settings, faq, reviews, admins
+--    • RLS: чтение — всем, запись — только администратору из списка admins
+--      (список и RPC панели «Доступ» создаёт supabase/admin-access.sql —
+--       выполните его после этого файла)
 --    • bucket portfolio-images (публичный, до 5 МБ, jpg/png/webp) и политики
 --    • стартовые цены, настройки калькулятора, категории портфолио и вопросы FAQ
 --
@@ -146,7 +148,44 @@ revoke execute on function public.rls_auto_enable() from public, anon, authentic
 revoke execute on function public.set_updated_at() from public, anon, authenticated;
 
 -- ----------------------------------------------------------------------------
---  Row Level Security: читают все, меняет только вошедший администратор
+--  Список администраторов
+--  Запись в контент разрешена только тем, кто есть в public.admins.
+--  Таблица закрыта от API: управление — через RPC из supabase/admin-access.sql
+-- ----------------------------------------------------------------------------
+
+create table if not exists public.admins (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  email      text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.admins enable row level security;
+revoke all on public.admins from anon, authenticated;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (select 1 from public.admins a where a.user_id = auth.uid());
+$$;
+
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
+-- При первом запуске переносим в список уже существующих пользователей Auth,
+-- чтобы владелец не потерял доступ.
+insert into public.admins (user_id, email)
+select u.id, u.email
+  from auth.users u
+ where u.email is not null
+   and not exists (select 1 from public.admins)
+on conflict (user_id) do nothing;
+
+-- ----------------------------------------------------------------------------
+--  Row Level Security: читают все, меняет только администратор
 -- ----------------------------------------------------------------------------
 
 alter table public.portfolio enable row level security;
@@ -162,15 +201,15 @@ create policy "portfolio_public_read" on public.portfolio
 
 drop policy if exists "portfolio_admin_insert" on public.portfolio;
 create policy "portfolio_admin_insert" on public.portfolio
-  for insert to authenticated with check (true);
+  for insert to authenticated with check (public.is_admin());
 
 drop policy if exists "portfolio_admin_update" on public.portfolio;
 create policy "portfolio_admin_update" on public.portfolio
-  for update to authenticated using (true) with check (true);
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "portfolio_admin_delete" on public.portfolio;
 create policy "portfolio_admin_delete" on public.portfolio
-  for delete to authenticated using (true);
+  for delete to authenticated using (public.is_admin());
 
 -- pricing
 drop policy if exists "pricing_public_read" on public.pricing;
@@ -179,15 +218,15 @@ create policy "pricing_public_read" on public.pricing
 
 drop policy if exists "pricing_admin_insert" on public.pricing;
 create policy "pricing_admin_insert" on public.pricing
-  for insert to authenticated with check (true);
+  for insert to authenticated with check (public.is_admin());
 
 drop policy if exists "pricing_admin_update" on public.pricing;
 create policy "pricing_admin_update" on public.pricing
-  for update to authenticated using (true) with check (true);
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "pricing_admin_delete" on public.pricing;
 create policy "pricing_admin_delete" on public.pricing
-  for delete to authenticated using (true);
+  for delete to authenticated using (public.is_admin());
 
 -- settings
 drop policy if exists "settings_public_read" on public.settings;
@@ -196,15 +235,15 @@ create policy "settings_public_read" on public.settings
 
 drop policy if exists "settings_admin_insert" on public.settings;
 create policy "settings_admin_insert" on public.settings
-  for insert to authenticated with check (true);
+  for insert to authenticated with check (public.is_admin());
 
 drop policy if exists "settings_admin_update" on public.settings;
 create policy "settings_admin_update" on public.settings
-  for update to authenticated using (true) with check (true);
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "settings_admin_delete" on public.settings;
 create policy "settings_admin_delete" on public.settings
-  for delete to authenticated using (true);
+  for delete to authenticated using (public.is_admin());
 
 -- faq
 drop policy if exists "faq_public_read" on public.faq;
@@ -213,15 +252,15 @@ create policy "faq_public_read" on public.faq
 
 drop policy if exists "faq_admin_insert" on public.faq;
 create policy "faq_admin_insert" on public.faq
-  for insert to authenticated with check (true);
+  for insert to authenticated with check (public.is_admin());
 
 drop policy if exists "faq_admin_update" on public.faq;
 create policy "faq_admin_update" on public.faq
-  for update to authenticated using (true) with check (true);
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "faq_admin_delete" on public.faq;
 create policy "faq_admin_delete" on public.faq
-  for delete to authenticated using (true);
+  for delete to authenticated using (public.is_admin());
 
 -- reviews
 drop policy if exists "reviews_public_read" on public.reviews;
@@ -230,15 +269,15 @@ create policy "reviews_public_read" on public.reviews
 
 drop policy if exists "reviews_admin_insert" on public.reviews;
 create policy "reviews_admin_insert" on public.reviews
-  for insert to authenticated with check (true);
+  for insert to authenticated with check (public.is_admin());
 
 drop policy if exists "reviews_admin_update" on public.reviews;
 create policy "reviews_admin_update" on public.reviews
-  for update to authenticated using (true) with check (true);
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "reviews_admin_delete" on public.reviews;
 create policy "reviews_admin_delete" on public.reviews
-  for delete to authenticated using (true);
+  for delete to authenticated using (public.is_admin());
 
 -- ----------------------------------------------------------------------------
 --  Storage: публичный bucket portfolio-images
@@ -264,22 +303,22 @@ create policy "portfolio_images_public_read" on storage.objects
   for select to anon, authenticated
   using (bucket_id = 'portfolio-images');
 
--- Загружать, заменять и удалять файлы может только авторизованный администратор
+-- Загружать, заменять и удалять файлы может только администратор
 drop policy if exists "portfolio_images_admin_insert" on storage.objects;
 create policy "portfolio_images_admin_insert" on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'portfolio-images');
+  with check (bucket_id = 'portfolio-images' and public.is_admin());
 
 drop policy if exists "portfolio_images_admin_update" on storage.objects;
 create policy "portfolio_images_admin_update" on storage.objects
   for update to authenticated
-  using (bucket_id = 'portfolio-images')
-  with check (bucket_id = 'portfolio-images');
+  using (bucket_id = 'portfolio-images' and public.is_admin())
+  with check (bucket_id = 'portfolio-images' and public.is_admin());
 
 drop policy if exists "portfolio_images_admin_delete" on storage.objects;
 create policy "portfolio_images_admin_delete" on storage.objects
   for delete to authenticated
-  using (bucket_id = 'portfolio-images');
+  using (bucket_id = 'portfolio-images' and public.is_admin());
 
 -- ----------------------------------------------------------------------------
 --  Стартовые данные
@@ -331,15 +370,15 @@ select v.question, v.answer, v.sort_order
 from (
   values
     (1, 'Как оформить заказ на вышивку?',
-     'Выберите параметры в калькуляторе, скопируйте готовый текст заказа и напишите нам во ВКонтакте или позвоните. Можно также прийти в студию в ТЦ «Фестиваль» — обсудим макет, материалы и сроки.'),
+     'Выберите параметры в конструкторе заказа, скопируйте готовый текст заказа и напишите нам во ВКонтакте или позвоните. Можно также прийти в студию в ТЦ «Фестиваль» — обсудим макет, материалы и сроки.'),
     (2, 'Сколько стоит вышивка?',
-     'Стоимость зависит от изделия, размера вышивки и сложности рисунка. Примерную сумму можно рассчитать в калькуляторе, а точную мы подтвердим после просмотра макета.'),
+     'Стоимость зависит от изделия, размера вышивки и сложности рисунка. Примерную сумму можно рассчитать в конструкторе заказа, а точную подскажу после просмотра макета.'),
     (3, 'Можно ли принести своё изделие?',
      'Да, приносите свою вещь — подберём расположение вышивки и согласуем макет. Если подходящего изделия нет, поможем с пошивом под вышивку.'),
     (4, 'Есть ли доставка по России?',
      'Да, отправляем готовые заказы по всей России. Способ и стоимость доставки зависят от города — уточним при оформлении заказа.'),
     (5, 'Сколько времени занимает изготовление?',
-     'Сроки для приоритетного заказа: небольшую именную вышивку на готовом изделии обычно делаю за 1–3 рабочих дня, пошив изделия занимает 3–7 рабочих дней, корпоративные партии — от 5 рабочих дней (зависит от тиража). Приоритетный заказ выполняется вне очереди, его можно выбрать в калькуляторе — с наценкой. Обычные заказы выполняю в порядке очереди: точный срок назову после согласования макета и заказа.')
+     'Сроки для приоритетного заказа: небольшую именную вышивку на готовом изделии обычно делаю за 1–3 рабочих дня, пошив изделия занимает 3–7 рабочих дней, корпоративные партии — от 5 рабочих дней (зависит от тиража). Приоритетный заказ выполняется вне очереди, его можно выбрать в конструкторе заказа — с наценкой. Обычные заказы выполняю в порядке очереди: точный срок назову после согласования макета и заказа.')
 ) as v(sort_order, question, answer)
 where not exists (select 1 from public.faq);
 

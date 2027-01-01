@@ -159,7 +159,7 @@ export function PortfolioView() {
             <h2 className="mt-4 font-display text-xl font-bold text-fg">Портфолио пока пополняется</h2>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
               Совсем скоро здесь появятся первые работы студии. А пока загляните в услуги или
-              рассчитайте стоимость вышивки в калькуляторе.
+              соберите заказ на вышивку в конструкторе.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2.5">
               <Link href="/uslugi" className={buttonVariants({ variant: "outline", size: "md" })}>
@@ -205,7 +205,7 @@ export function PortfolioView() {
 
       <CtaBand
         title="Понравилась работа? Сделаю похожую — или совсем другую"
-        description="Пришлите идею или референс: подберу шрифт, цвета ниток и расположение вышивки. Предварительную стоимость можно узнать в калькуляторе."
+        description="Пришлите идею или референс: подберу шрифт, цвета ниток и расположение вышивки. Предварительную стоимость можно узнать в конструкторе заказа."
       />
 
       <PortfolioModal item={selected} onClose={() => setSelected(null)} />

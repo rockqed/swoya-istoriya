@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -28,6 +28,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  X,
   Zap,
   ZoomIn,
   type LucideIcon,
@@ -98,8 +99,25 @@ interface ResultState {
   sewing: boolean;
   priority: boolean;
   priorityPercent: number;
+  /** Желаемая дата в формате ДД.ММ.ГГГГ, если указана */
+  desiredDate: string | null;
   hasReference: boolean;
   minPrice: number;
+}
+
+/** Сегодняшняя дата в локальном формате YYYY-MM-DD — для атрибута min у календаря. */
+function todayIso(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+/** «2027-01-15» → «15.01.2027»; пустая строка, если формат не подходит. */
+function formatDesiredDate(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!match) return "";
+  return `${match[3]}.${match[2]}.${match[1]}`;
 }
 
 function round1(value: number): number {
@@ -321,9 +339,25 @@ export function CalculatorView() {
   const [position, setPosition] = useState<PositionId | null>(null);
   const [sewing, setSewing] = useState<boolean | null>(null);
   const [priority, setPriority] = useState(false);
+  const [desiredDate, setDesiredDate] = useState("");
+  /** Минимальная дата для календаря: вычисляем после монтирования, чтобы не было расхождения при гидратации. */
+  const [minDate, setMinDate] = useState("");
 
   const [result, setResult] = useState<ResultState | null>(null);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setMinDate(todayIso());
+  }, []);
+
+  const desiredDateIso = desiredDate.trim();
+  const desiredDateText = desiredDateIso ? formatDesiredDate(desiredDateIso) : "";
+  const desiredDateError =
+    desiredDateIso && minDate && desiredDateIso < minDate
+      ? "Эта дата уже прошла — выберите сегодня или более позднюю."
+      : desiredDateIso && !desiredDateText
+        ? "Выберите дату в календаре."
+        : null;
 
   const row = useMemo(() => (itemType ? findPricingRow(pricing, itemType) : null), [itemType, pricing]);
   const meta = itemType ? ITEM_TYPES[itemType] : null;
@@ -361,7 +395,7 @@ export function CalculatorView() {
           ? sizeValid
           : step === 4
             ? Boolean(position && allowedPositions.includes(position))
-            : sewing !== null;
+            : sewing !== null && !desiredDateError;
 
   const liveRange = useMemo(() => {
     if (!itemType || !sizeValid || sewing === null) return null;
@@ -628,6 +662,7 @@ export function CalculatorView() {
       sewing,
       priority,
       priorityPercent: settings.priorityPercent,
+      desiredDate: desiredDateText || null,
       totalMin: range.min.total,
       totalMax: range.max.total,
       hasReference: Boolean(ref),
@@ -643,6 +678,7 @@ export function CalculatorView() {
       sewing,
       priority,
       priorityPercent: settings.priorityPercent,
+      desiredDate: desiredDateText || null,
       hasReference: Boolean(ref),
       minPrice: settings.minPrice,
     });
@@ -664,6 +700,7 @@ export function CalculatorView() {
     setPosition(null);
     setSewing(null);
     setPriority(false);
+    setDesiredDate("");
     setStep(1);
     setMaxVisited(1);
     setView("steps");
@@ -741,10 +778,10 @@ export function CalculatorView() {
     <>
       <PageHeader
         compact
-        eyebrow="Калькулятор"
+        eyebrow="Конструктор заказа"
         title={
           <>
-            Рассчитайте стоимость <span className="text-gradient">за минуту</span>
+            Соберите заказ на вышивку <span className="text-gradient">за минуту</span>
           </>
         }
         description="Ответьте на пять простых вопросов — покажу предварительный диапазон цены, разберу расчёт по формуле и сформирую готовый текст заказа, который можно скопировать и отправить мне."
@@ -1377,6 +1414,66 @@ export function CalculatorView() {
                           </p>
                         </div>
 
+                        <div className="mt-6 border-t border-line pt-5">
+                          <h3 className="font-display text-base font-bold text-fg">Желаемая дата</h3>
+                          <p className="mt-1 text-sm leading-relaxed text-muted">
+                            Необязательно. Если заказ нужен к определённому дню — подарок, праздник или
+                            событие — укажите дату, и я учту её при планировании. Точный срок подтвержу
+                            после согласования макета.
+                          </p>
+                          <div className="mt-4 max-w-xs">
+                            <label htmlFor="desired-date" className="label">
+                              Дата (дд.мм.гггг)
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                id="desired-date"
+                                type="date"
+                                value={desiredDate}
+                                min={minDate || undefined}
+                                onFocus={() => {
+                                  // При нажатии на календарь ставим сегодняшнюю дату, чтобы
+                                  // он открылся на текущем месяце с выделенным сегодня.
+                                  if (!desiredDate) setDesiredDate(minDate || todayIso());
+                                }}
+                                onClick={() => {
+                                  if (!desiredDate) setDesiredDate(minDate || todayIso());
+                                }}
+                                onChange={(event) => setDesiredDate(event.target.value)}
+                                aria-invalid={desiredDateError ? true : undefined}
+                                aria-describedby={desiredDateError ? "desired-date-error" : "desired-date-hint"}
+                                className="field"
+                              />
+                              {desiredDate ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setDesiredDate("")}
+                                  aria-label="Очистить желаемую дату"
+                                  title="Очистить дату"
+                                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-muted transition hover:border-red-400/60 hover:text-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-accent"
+                                >
+                                  <X className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                              ) : null}
+                            </div>
+                            {desiredDateError ? (
+                              <p
+                                id="desired-date-error"
+                                role="alert"
+                                className="mt-2 text-xs leading-relaxed text-red-600 dark:text-red-400"
+                              >
+                                {desiredDateError}
+                              </p>
+                            ) : (
+                              <p id="desired-date-hint" className="mt-2 text-xs leading-relaxed text-muted">
+                                {desiredDateText
+                                  ? `Выбрано: ${desiredDateText}. Нажмите на крестик, чтобы убрать дату.`
+                                  : "Нажмите на поле — откроется календарь на сегодняшней дате. Можно оставить пустым."}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
                         {liveRangeText ? (
                           <div className="mt-4 rounded-2xl border border-line bg-surface/50 px-4 py-3">
                             <p className="text-sm text-muted">
@@ -1514,6 +1611,7 @@ export function CalculatorView() {
                         : "обычный"
                     }
                   />
+                  <SummaryRow label="Желаемая дата" value={desiredDateText || "—"} />
                 </dl>
 
                 <div className="mt-4 rounded-2xl bg-primary/[0.06] p-3.5 dark:bg-accent/[0.07]">

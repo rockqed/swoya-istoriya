@@ -161,6 +161,8 @@ export interface OrderTextInput {
   sewing: boolean;
   priority: boolean;
   priorityPercent: number;
+  /** Желаемая дата в формате ДД.ММ.ГГГГ; пустая строка / undefined — не указана */
+  desiredDate?: string | null;
   totalMin: number;
   totalMax: number;
   hasReference: boolean;
@@ -182,8 +184,12 @@ export function buildOrderText(input: OrderTextInput): string {
     `Размер: ${formatCm(input.width)} × ${formatCm(input.height)} см`,
     `Пошив: ${input.sewing ? "нужен" : "не нужен, принесу своё изделие"}`,
     `Срочность: ${priorityText}`,
-    `Ориентировочная стоимость: ${priceText}`,
   ];
+  const desiredDate = (input.desiredDate || "").trim();
+  if (desiredDate) {
+    lines.push(`Желаемая дата: ${desiredDate}`);
+  }
+  lines.push(`Ориентировочная стоимость: ${priceText}`);
   if (input.hasReference) {
     lines.push("Фото-референс: прикреплю к сообщению");
   }

@@ -2,7 +2,7 @@ export const NAV_LINKS = [
   { href: "/", label: "Главная" },
   { href: "/uslugi", label: "Услуги" },
   { href: "/portfolio", label: "Портфолио" },
-  { href: "/kalkulyator", label: "Калькулятор" },
+  { href: "/kalkulyator", label: "Конструктор заказа" },
   { href: "/o-nas", label: "О нас" },
   { href: "/faq", label: "FAQ" },
   { href: "/kontakty", label: "Контакты" },

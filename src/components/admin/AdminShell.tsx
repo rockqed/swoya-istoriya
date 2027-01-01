@@ -9,6 +9,7 @@ import {
   ExternalLink,
   HelpCircle,
   Images,
+  KeyRound,
   Loader2,
   LogOut,
   MessageSquareQuote,
@@ -26,6 +27,7 @@ const ADMIN_NAV = [
   { href: "/admin/prices", label: "Цены и формулы", icon: Calculator },
   { href: "/admin/faq", label: "FAQ", icon: HelpCircle },
   { href: "/admin/reviews", label: "Отзывы", icon: MessageSquareQuote },
+  { href: "/admin/access", label: "Доступ", icon: KeyRound },
 ] as const;
 
 function FullScreenLoader({ label = "Проверяем доступ…" }: { label?: string }) {
