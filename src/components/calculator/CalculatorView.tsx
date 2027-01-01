@@ -148,22 +148,64 @@ function readImageSize(url: string): Promise<{ width: number; height: number }> 
   });
 }
 
+/**
+ * Синхронное копирование через скрытую textarea.
+ * Вызывать строго внутри пользовательского жеста (обработчик клика):
+ * на мобильных браузерах Clipboard API теряет фокус при открытии новой
+ * вкладки, а execCommand("copy") успевает сработать до перехода.
+ */
+function copyTextSync(text: string): boolean {
+  if (typeof document === "undefined") return false;
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.setAttribute("aria-hidden", "true");
+  area.style.position = "fixed";
+  area.style.top = "0";
+  area.style.left = "0";
+  area.style.width = "1px";
+  area.style.height = "1px";
+  area.style.padding = "0";
+  area.style.border = "0";
+  area.style.outline = "none";
+  area.style.boxShadow = "none";
+  area.style.background = "transparent";
+  area.style.opacity = "0";
+  area.style.fontSize = "16px";
+  area.style.pointerEvents = "none";
+  document.body.appendChild(area);
+  let ok = false;
+  try {
+    area.focus({ preventScroll: true });
+    area.select();
+    area.setSelectionRange(0, text.length);
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(area);
+  return ok;
+}
+
 async function copyText(text: string): Promise<void> {
+  if (copyTextSync(text)) return;
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text);
     return;
   }
-  const area = document.createElement("textarea");
-  area.value = text;
-  area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.top = "-1000px";
-  area.style.opacity = "0";
-  document.body.appendChild(area);
-  area.select();
-  const ok = document.execCommand("copy");
-  document.body.removeChild(area);
-  if (!ok) throw new Error("Не удалось скопировать текст");
+  throw new Error("Не удалось скопировать текст");
+}
+
+/** Открывает ссылку в новой вкладке; если браузер заблокировал — в текущей. */
+function openExternal(url: string): void {
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 }
 
 /* ------------------------------ small parts ----------------------------- */
@@ -589,15 +631,39 @@ export function CalculatorView() {
 
   async function handleVk() {
     if (!result) return;
-    window.open(siteConfig.socials.vk.url, "_blank", "noopener,noreferrer");
-    try {
-      await copyText(result.text);
+    const text = result.text;
+    const chatUrl = siteConfig.socials.vk.chatUrl;
+    const okToast = "Текст заказа скопирован — вставьте его в чат сообществу ВКонтакте";
+    const failToast = "Открыли чат ВКонтакте. Скопируйте текст заказа вручную из поля ниже.";
+    const markCopied = () => {
       setCopied(true);
-      toast("Текст заказа скопирован — вставьте его в сообщение сообществу ВКонтакте", "success");
       window.setTimeout(() => setCopied(false), 2400);
-    } catch {
-      toast("Открыли ВКонтакте. Скопируйте текст заказа вручную из поля ниже.", "info");
+    };
+
+    // 1. Основной путь для телефона и десктопа: копируем синхронно, пока страница
+    //    в фокусе, и только потом уходим в чат ВКонтакте.
+    if (copyTextSync(text)) {
+      markCopied();
+      toast(okToast, "success");
+      openExternal(chatUrl);
+      return;
     }
+
+    // 2. Запасной путь: Clipboard API требует фокуса, поэтому сначала копируем,
+    //    затем открываем чат (если новую вкладку заблокируют — откроем в текущей).
+    let copied = false;
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+        markCopied();
+      }
+    } catch {
+      copied = false;
+    }
+    toast(copied ? okToast : failToast, copied ? "success" : "info");
+    const win = window.open(chatUrl, "_blank");
+    if (!win) window.location.assign(chatUrl);
   }
 
   const previewWidth = sizeValid ? widthNum : 0;
@@ -1450,8 +1516,8 @@ function ResultContent({ result, copied, onCopy, onVk, onEdit, onReset }: Result
         </Button>
       </div>
       <p className="mt-2 text-xs leading-relaxed text-muted">
-        Кнопка «Написать во ВКонтакте» скопирует текст заказа и откроет сообщество студии — останется
-        вставить сообщение в чат. При желании приложите туда референс или фото изделия. Можно также
+        Кнопка «Написать во ВКонтакте» скопирует текст заказа и откроет чат с сообществом студии — останется
+        вставить сообщение. При желании приложите туда референс или фото изделия. Можно также
         скопировать текст и отправить его в MAX или любой удобный мессенджер.
       </p>
 

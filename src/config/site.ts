@@ -56,6 +56,8 @@ export const siteConfig = {
       label: "ВКонтакте",
       handle: "vk.ru/swoya_istoriya",
       url: "https://vk.ru/swoya_istoriya",
+      // Прямая ссылка на чат с сообществом (id сообщества 46126471)
+      chatUrl: "https://vk.ru/write-46126471",
     },
     max: {
       label: "MAX",
