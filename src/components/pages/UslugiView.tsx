@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Reveal } from "@/components/ui/Reveal";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { CtaBand } from "@/components/ui/CtaBand";
 import { buttonVariants } from "@/components/ui/Button";
 import { useData } from "@/components/providers/DataProvider";
@@ -74,7 +75,7 @@ const SECTIONS: ServiceSection[] = [
     title: "Корпоративная вышивка и мерч",
     lead: "Логотип, который приятно носить: аккуратная вышивка в цветах вашего бренда.",
     paragraphs: [
-      "Брендирую футболки, поло, худи, свитшоты, фартуки и кепки. Вышивка выглядит дороже печати, не выцветает и выдерживает частые стирки — идеально для формы, униформы и подарков сотрудникам.",
+      "Брендирую футболки, поло, худи, свитшоты и фартуки. Вышивка выглядит дороже печати, не выцветает и выдерживает частые стирки — идеально для формы, униформы и подарков сотрудникам.",
       "Работаю с компаниями, кофейнями, автопарками и организаторами мероприятий. Помогу с макетом логотипа под вышивку и подберу изделия под бюджет.",
     ],
     bullets: [
@@ -110,6 +111,24 @@ const SECTIONS: ServiceSection[] = [
     primaryCta: { href: "/kalkulyator", label: "Рассчитать с пошивом" },
     secondaryCta: { href: siteConfig.phoneHref, label: "Позвонить в студию", external: true },
     accent: "primary",
+  },
+];
+
+const TERMS = [
+  {
+    icon: Gift,
+    title: "Именная вышивка",
+    text: "1–3 рабочих дня на готовом изделии — халаты, полотенца, худи, футболки, детские вещи.",
+  },
+  {
+    icon: Scissors,
+    title: "Пошив изделия",
+    text: "3–7 рабочих дней: подбор ткани и фурнитуры, пошив и вышивка под ключ.",
+  },
+  {
+    icon: Building2,
+    title: "Корпоративные партии",
+    text: "От 5 рабочих дней — точный срок зависит от тиража и выбранных изделий.",
   },
 ];
 
@@ -278,7 +297,7 @@ export function UslugiView() {
                           </p>
                           <Link
                             href="/portfolio"
-                            className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent transition hover:gap-2.5"
+                            className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition hover:gap-2.5"
                           >
                             Смотреть портфолио
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -292,6 +311,31 @@ export function UslugiView() {
             </section>
           );
         })}
+
+        {/* Сроки изготовления */}
+        <section className="container">
+          <SectionHeading
+            eyebrow="Сроки"
+            title="Сколько времени занимает заказ"
+            description="Это сроки для приоритетного заказа — его можно выбрать в калькуляторе, я возьму его вне очереди, а наценка сразу войдёт в расчёт. Обычные заказы выполняю в порядке очереди; точную дату назову после согласования макета."
+          />
+          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+            {TERMS.map((term, index) => {
+              const Icon = term.icon;
+              return (
+                <Reveal key={term.title} delay={index * 0.07} className="h-full">
+                  <div className="surface-card h-full p-6">
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent text-[#141414]">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-4 font-display text-lg font-bold text-fg">{term.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">{term.text}</p>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+        </section>
 
         {/* Дополнительные возможности */}
         <section className="container">

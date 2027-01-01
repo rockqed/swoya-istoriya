@@ -12,7 +12,7 @@ export function Logo({ className, onClick, compact = false }: LogoProps) {
     <Link
       href="/"
       onClick={onClick}
-      aria-label="Своя история — на главную"
+      aria-label={compact ? "Своя история — на главную" : undefined}
       className={cn("group flex shrink-0 items-center gap-2.5 sm:gap-3", className)}
     >
       <img

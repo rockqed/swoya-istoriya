@@ -108,7 +108,11 @@ function normalizePricing(rows: PricingItem[] | null | undefined): PricingItem[]
 function normalizeSettings(value: Partial<CalculatorSettings> | null | undefined): CalculatorSettings {
   const rounding = Math.max(0, Math.round(safeNumber(value?.rounding, seedSettings.rounding)));
   const minPrice = Math.max(0, Math.round(safeNumber(value?.minPrice, seedSettings.minPrice)));
-  return { rounding, minPrice };
+  const priorityPercent = Math.min(
+    500,
+    Math.max(0, Math.round(safeNumber(value?.priorityPercent, seedSettings.priorityPercent))),
+  );
+  return { rounding, minPrice, priorityPercent };
 }
 
 interface QueryErrorLike {

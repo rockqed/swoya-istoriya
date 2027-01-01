@@ -310,3 +310,11 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Печать / PDF и полноэкранные скриншоты: контент, ещё не показанный reveal-анимацией, печатаем видимым. */
+@media print {
+  [style*="opacity"] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

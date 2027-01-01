@@ -41,7 +41,7 @@ export const siteConfig = {
   stats: {
     works: "3000+",
     worksLabel: "вышитых вещей",
-    experience: "10 лет",
+    experience: "10+ лет",
     experienceLabel: "опыта в машинной вышивке",
     delivery: "По РФ",
     deliveryLabel: "доставка по всей России",

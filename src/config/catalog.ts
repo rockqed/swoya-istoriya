@@ -170,4 +170,5 @@ export const COMPLEXITY_ORDER: Complexity[] = ["simple", "medium", "complex"];
 export const DEFAULT_CALCULATOR_SETTINGS = {
   rounding: 10,
   minPrice: 0,
+  priorityPercent: 30,
 };

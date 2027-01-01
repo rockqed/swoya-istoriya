@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Bath,
   Check,
+  Clock,
   Cloud,
   Copy,
   Frame,
@@ -27,6 +28,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Zap,
   ZoomIn,
   type LucideIcon,
 } from "lucide-react";
@@ -94,6 +96,8 @@ interface ResultState {
   width: number;
   height: number;
   sewing: boolean;
+  priority: boolean;
+  priorityPercent: number;
   hasReference: boolean;
   minPrice: number;
 }
@@ -243,7 +247,6 @@ function Stepper({ current, maxVisited, isResult, onSelect }: StepperProps) {
               onClick={() => onSelect(item.id)}
               disabled={!reachable}
               aria-current={active ? "step" : undefined}
-              aria-label={`Шаг ${item.id}: ${item.title}`}
               className={cn(
                 "flex w-full flex-col items-center gap-1 rounded-2xl border px-1 py-2 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-accent sm:flex-row sm:gap-2 sm:px-2.5 sm:text-left",
                 active
@@ -255,6 +258,7 @@ function Stepper({ current, maxVisited, isResult, onSelect }: StepperProps) {
                       : "border-transparent opacity-50",
               )}
             >
+              <span className="sr-only">Шаг {item.id}: </span>
               <span
                 className={cn(
                   "grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold sm:h-7 sm:w-7 sm:text-xs",
@@ -316,6 +320,7 @@ export function CalculatorView() {
 
   const [position, setPosition] = useState<PositionId | null>(null);
   const [sewing, setSewing] = useState<boolean | null>(null);
+  const [priority, setPriority] = useState(false);
 
   const [result, setResult] = useState<ResultState | null>(null);
   const [copied, setCopied] = useState(false);
@@ -337,11 +342,14 @@ export function CalculatorView() {
     widthNum <= MAX_CM &&
     heightNum >= MIN_CM &&
     heightNum <= MAX_CM;
+  const bothSidesFilled = widthStr.trim() !== "" && heightStr.trim() !== "";
   const sizeError =
     sizeFilled && !sizeValid
       ? widthNum > MAX_CM || heightNum > MAX_CM
         ? `Максимальный размер — ${MAX_CM} см по одной стороне.`
-        : "Введите оба размера больше 0,5 см — например, 10 × 10."
+        : bothSidesFilled
+          ? "Введите оба размера больше 0,5 см — например, 10 × 10."
+          : null
       : null;
 
   const canNext =
@@ -362,10 +370,11 @@ export function CalculatorView() {
       width: widthNum,
       height: heightNum,
       sewing,
+      priority,
       pricing,
       settings,
     });
-  }, [itemType, sizeValid, widthNum, heightNum, sewing, pricing, settings]);
+  }, [itemType, sizeValid, widthNum, heightNum, sewing, priority, pricing, settings]);
 
   const liveRangeText = liveRange ? formatPriceRange(liveRange.min.total, liveRange.max.total) : null;
 
@@ -406,6 +415,7 @@ export function CalculatorView() {
   function setDimensionsFromRef(image: RefImage) {
     const a = image.width / image.height;
     if (!proportional || !Number.isFinite(a) || a <= 0) return;
+    autoFilledRef.current = null;
     const w = parseSize(widthStr);
     const h = parseSize(heightStr);
     if (w > 0) {
@@ -470,6 +480,8 @@ export function CalculatorView() {
    * Пропорция фиксируется, когда пользователь переключается на другое поле.
    */
   const lastEditedRef = useRef<"width" | "height" | null>(null);
+  /** Какое поле заполнено автоматически «зеркалом» первого размера (1:1), пока нет своей пропорции. */
+  const autoFilledRef = useRef<"width" | "height" | null>(null);
 
   function resolveAspectFor(field: "width" | "height"): number | null {
     if (refAspect && Number.isFinite(refAspect) && refAspect > 0) return refAspect;
@@ -489,20 +501,32 @@ export function CalculatorView() {
     setWidthStr(value);
     const w = parseSize(value);
     if (!proportional) {
+      autoFilledRef.current = null;
       lastEditedRef.current = "width";
       return;
     }
     if (value === "") {
       // Поле очистили — снимаем зафиксированную пропорцию, чтобы можно было ввести новое соотношение.
       if (!ref) setRatioLock(null);
+      if (autoFilledRef.current === "height") {
+        setHeightStr("");
+        autoFilledRef.current = null;
+      }
       lastEditedRef.current = "width";
       return;
     }
+    if (autoFilledRef.current === "width") autoFilledRef.current = null;
     const a = resolveAspectFor("width");
     if (a && w > 0) {
       const nextH = clamp(round1(w / a), MIN_CM, MAX_CM);
       setHeightStr(formatSize(nextH));
+      autoFilledRef.current = null;
       if (!ref) setRatioLock(a);
+    } else if (w > 0 && (autoFilledRef.current === "height" || heightStr.trim() === "")) {
+      // Своей пропорции ещё нет — подставляем вторую сторону равной первой (1:1),
+      // чтобы можно было сразу продолжить. Если поправить вторую сторону, она задаст новое соотношение.
+      setHeightStr(formatSize(clamp(round1(w), MIN_CM, MAX_CM)));
+      autoFilledRef.current = "height";
     }
     lastEditedRef.current = "width";
   }
@@ -512,11 +536,22 @@ export function CalculatorView() {
     setHeightStr(value);
     const h = parseSize(value);
     if (!proportional) {
+      autoFilledRef.current = null;
       lastEditedRef.current = "height";
       return;
     }
     if (value === "") {
       if (!ref) setRatioLock(null);
+      if (autoFilledRef.current === "width") {
+        setWidthStr("");
+        autoFilledRef.current = null;
+      }
+      lastEditedRef.current = "height";
+      return;
+    }
+    if (autoFilledRef.current === "height") {
+      // Пользователь начал править автоматически подставленную сторону — не подгоняем её обратно.
+      autoFilledRef.current = null;
       lastEditedRef.current = "height";
       return;
     }
@@ -525,18 +560,31 @@ export function CalculatorView() {
       const nextW = clamp(round1(h * a), MIN_CM, MAX_CM);
       setWidthStr(formatSize(nextW));
       if (!ref) setRatioLock(a);
+    } else if (h > 0 && (autoFilledRef.current === "width" || widthStr.trim() === "")) {
+      setWidthStr(formatSize(clamp(round1(h), MIN_CM, MAX_CM)));
+      autoFilledRef.current = "width";
     }
     lastEditedRef.current = "height";
   }
 
   function toggleProportional(checked: boolean) {
     setProportional(checked);
+    autoFilledRef.current = null;
     if (!checked) return;
     const w = parseSize(widthStr);
     const h = parseSize(heightStr);
     const a = refAspect ?? (w > 0 && h > 0 ? w / h : null);
     setRatioLock(a);
-    if (!a) return;
+    if (!a) {
+      if (w > 0 && heightStr.trim() === "") {
+        setHeightStr(formatSize(clamp(round1(w), MIN_CM, MAX_CM)));
+        autoFilledRef.current = "height";
+      } else if (h > 0 && widthStr.trim() === "") {
+        setWidthStr(formatSize(clamp(round1(h), MIN_CM, MAX_CM)));
+        autoFilledRef.current = "width";
+      }
+      return;
+    }
     if (w > 0) {
       setHeightStr(formatSize(clamp(round1(w / a), MIN_CM, MAX_CM)));
     } else if (h > 0) {
@@ -568,6 +616,7 @@ export function CalculatorView() {
       width: widthNum,
       height: heightNum,
       sewing,
+      priority,
       pricing,
       settings,
     });
@@ -577,6 +626,8 @@ export function CalculatorView() {
       width: widthNum,
       height: heightNum,
       sewing,
+      priority,
+      priorityPercent: settings.priorityPercent,
       totalMin: range.min.total,
       totalMax: range.max.total,
       hasReference: Boolean(ref),
@@ -590,6 +641,8 @@ export function CalculatorView() {
       width: widthNum,
       height: heightNum,
       sewing,
+      priority,
+      priorityPercent: settings.priorityPercent,
       hasReference: Boolean(ref),
       minPrice: settings.minPrice,
     });
@@ -607,8 +660,10 @@ export function CalculatorView() {
     setProportional(true);
     setRatioLock(null);
     lastEditedRef.current = null;
+    autoFilledRef.current = null;
     setPosition(null);
     setSewing(null);
+    setPriority(false);
     setStep(1);
     setMaxVisited(1);
     setView("steps");
@@ -954,7 +1009,7 @@ export function CalculatorView() {
                         <StepTitle
                           n={3}
                           title="Укажите размер вышивки"
-                          hint="Ширина и высота в сантиметрах. С галочкой «Пропорционально» вторая сторона считается сама: по пропорциям референса, а если его нет — по текущему соотношению сторон."
+                          hint="Ширина и высота в сантиметрах. С галочкой «Пропорционально» вторая сторона считается сама: по пропорциям референса, а без него — подставляется равной первой, пока вы не зададите своё соотношение."
                         />
                         <div className="mt-5 grid gap-4 sm:grid-cols-2">
                           <div>
@@ -1027,7 +1082,8 @@ export function CalculatorView() {
                           </p>
                         ) : proportional ? (
                           <p className="mt-1 text-xs text-muted">
-                            Референс не загружен — сохраняем соотношение введённых сторон.
+                            Референс не загружен: вторая сторона подставляется равной первой, а затем
+                            сохраняется введённое вами соотношение.
                           </p>
                         ) : null}
 
@@ -1211,6 +1267,116 @@ export function CalculatorView() {
                             и назовёт точную сумму после обсуждения деталей.
                           </p>
                         ) : null}
+
+                        <div className="mt-6 border-t border-line pt-5">
+                          <h3 className="font-display text-base font-bold text-fg">Срочность заказа</h3>
+                          <p className="mt-1 text-sm leading-relaxed text-muted">
+                            Иногда очередь на вышивку растягивается. Приоритетный заказ я беру в
+                            работу раньше остальных — он не ждёт своей очереди.
+                          </p>
+                          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                            <button
+                              type="button"
+                              aria-pressed={!priority}
+                              onClick={() => setPriority(false)}
+                              className={cn(
+                                "relative flex h-full flex-col rounded-3xl border p-5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-accent",
+                                !priority
+                                  ? "border-primary bg-primary/[0.06] shadow-glow-sm dark:border-accent dark:bg-accent/[0.07]"
+                                  : "border-line bg-surface/50 hover:border-primary/40 dark:hover:border-accent/40",
+                              )}
+                            >
+                              <span className="flex items-start justify-between gap-3">
+                                <span
+                                  className={cn(
+                                    "grid h-12 w-12 place-items-center rounded-2xl",
+                                    !priority
+                                      ? "bg-accent text-[#141414]"
+                                      : "bg-primary/10 text-primary dark:bg-accent/10 dark:text-accent",
+                                  )}
+                                >
+                                  <Clock className="h-5 w-5" aria-hidden="true" />
+                                </span>
+                                <span
+                                  className={cn(
+                                    "grid h-6 w-6 place-items-center rounded-full border",
+                                    !priority
+                                      ? "border-transparent bg-accent text-[#141414]"
+                                      : "border-line",
+                                  )}
+                                >
+                                  {!priority ? (
+                                    <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+                                  ) : null}
+                                </span>
+                              </span>
+                              <span className="mt-4 font-display text-lg font-bold text-fg">Обычный заказ</span>
+                              <span className="mt-1 text-sm leading-relaxed text-muted">
+                                Возьму в работу в порядке очереди — когда подойдёт запись на ваш
+                                заказ.
+                              </span>
+                              <span className="mt-4 inline-flex w-fit items-center rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-fg">
+                                Без наценки
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              aria-pressed={priority}
+                              onClick={() => setPriority(true)}
+                              className={cn(
+                                "relative flex h-full flex-col rounded-3xl border p-5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:focus-visible:ring-accent",
+                                priority
+                                  ? "border-primary bg-primary/[0.06] shadow-glow-sm dark:border-accent dark:bg-accent/[0.07]"
+                                  : "border-line bg-surface/50 hover:border-primary/40 dark:hover:border-accent/40",
+                              )}
+                            >
+                              <span className="flex items-start justify-between gap-3">
+                                <span
+                                  className={cn(
+                                    "grid h-12 w-12 place-items-center rounded-2xl",
+                                    priority
+                                      ? "bg-accent text-[#141414]"
+                                      : "bg-primary/10 text-primary dark:bg-accent/10 dark:text-accent",
+                                  )}
+                                >
+                                  <Zap className="h-5 w-5" aria-hidden="true" />
+                                </span>
+                                <span
+                                  className={cn(
+                                    "grid h-6 w-6 place-items-center rounded-full border",
+                                    priority
+                                      ? "border-transparent bg-accent text-[#141414]"
+                                      : "border-line",
+                                  )}
+                                >
+                                  {priority ? (
+                                    <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+                                  ) : null}
+                                </span>
+                              </span>
+                              <span className="mt-4 font-display text-lg font-bold text-fg">
+                                Приоритетный заказ
+                              </span>
+                              <span className="mt-1 text-sm leading-relaxed text-muted">
+                                Возьму вне очереди — вперёд других заказов, даже если сейчас много
+                                работы.
+                              </span>
+                              <span className="mt-4 inline-flex w-fit items-center rounded-full bg-accent px-3 py-1 text-xs font-bold text-[#141414]">
+                                {settings.priorityPercent > 0
+                                  ? `+${settings.priorityPercent}% к стоимости`
+                                  : "Вне очереди"}
+                              </span>
+                            </button>
+                          </div>
+                          <p className="mt-3 text-xs leading-relaxed text-muted">
+                            Приоритет — это место в очереди, а не сокращение времени работы. Сроки для
+                            приоритетного заказа: именная вышивка на готовом изделии — 1–3 рабочих
+                            дня, пошив — 3–7 рабочих дней. Обычные заказы выполняю в порядке очереди;
+                            точный срок назову после просмотра макета.
+                          </p>
+                        </div>
+
                         {liveRangeText ? (
                           <div className="mt-4 rounded-2xl border border-line bg-surface/50 px-4 py-3">
                             <p className="text-sm text-muted">
@@ -1257,18 +1423,28 @@ export function CalculatorView() {
               <p>
                 Нужна помощь с выбором? Напишите{" "}
                 <a
-                  href={siteConfig.socials.vk.url}
+                  href={siteConfig.socials.vk.chatUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-primary underline-offset-2 hover:underline dark:text-accent"
+                  className="inline-flex min-h-11 items-center align-middle font-semibold text-primary underline-offset-2 hover:underline dark:text-accent"
                 >
                   во ВКонтакте
                 </a>{" "}
                 или позвоните по телефону{" "}
-                <a href={siteConfig.phoneHref} className="font-semibold text-fg hover:text-primary dark:hover:text-accent">
+                <a
+                  href={siteConfig.phoneHref}
+                  className="inline-flex min-h-11 items-center align-middle font-semibold text-fg hover:text-primary dark:hover:text-accent"
+                >
                   {siteConfig.phone}
                 </a>
                 .
+              </p>
+              <p>
+                Сроки для приоритетного заказа: именная вышивка на готовом изделии — 1–3 рабочих дня,
+                пошив — 3–7 рабочих дней, корпоративные партии — от 5 рабочих дней. Обычные заказы
+                выполняю в порядке очереди. Приоритетный заказ можно выбрать на пятом шаге — он
+                делается вне очереди, наценка сразу войдёт в расчёт. Точный срок скажу после
+                согласования макета.
               </p>
               <p>
                 Расчёт предварительный и не является публичной офертой. Итоговую стоимость подтвержу
@@ -1327,6 +1503,16 @@ export function CalculatorView() {
                   <SummaryRow
                     label="Основа"
                     value={sewing === true ? "нужен пошив" : sewing === false ? "своё изделие" : "—"}
+                  />
+                  <SummaryRow
+                    label="Срочность"
+                    value={
+                      priority
+                        ? settings.priorityPercent > 0
+                          ? `приоритет (+${settings.priorityPercent}%)`
+                          : "приоритетный"
+                        : "обычный"
+                    }
                   />
                 </dl>
 
@@ -1423,6 +1609,16 @@ function ResultContent({ result, copied, onCopy, onVk, onEdit, onReset }: Result
       value: formatPrice(hi.sewingCost),
     });
   }
+  if (hi.priority) {
+    rows.push({
+      label: "Приоритетный заказ",
+      sub:
+        hi.priorityPercent > 0
+          ? `вне очереди, +${hi.priorityPercent}% к стоимости работ`
+          : "вне очереди, без наценки",
+      value: formatRubRange(lo.priorityCost, hi.priorityCost),
+    });
+  }
   if (lo.minApplied || hi.minApplied) {
     rows.push({
       label: "Минимальная стоимость заказа",
@@ -1464,8 +1660,14 @@ function ResultContent({ result, copied, onCopy, onVk, onEdit, onReset }: Result
           </p>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/80">
             Предварительный диапазон по формуле студии: от простой вышивки до сложной
-            {hi.sewingCost > 0 ? " и с учётом пошива" : ""}. Точную стоимость мастер подтвердит
-            после просмотра макета — она зависит от сложности рисунка.
+            {hi.sewingCost > 0 ? ", с учётом пошива" : ""}
+            {hi.priority
+              ? hi.priorityPercent > 0
+                ? ` и с наценкой ${hi.priorityPercent}% за приоритетный заказ (вне очереди)`
+                : " и с приоритетным заказом (вне очереди)"
+              : ""}
+            . Точную стоимость мастер подтвердит после просмотра макета — она зависит от сложности
+            рисунка.
           </p>
         </div>
       </div>

@@ -14,6 +14,8 @@ export interface CalcInput {
   height: number;
   complexity: Complexity;
   sewing: boolean;
+  /** Приоритетный заказ: выполняется вне очереди, к сумме работ добавляется наценка */
+  priority?: boolean;
   pricing: PricingItem[];
   settings: CalculatorSettings;
 }
@@ -28,6 +30,10 @@ export interface CalcBreakdown {
   complexityMultiplier: number;
   embroideryCost: number;
   sewingCost: number;
+  priority: boolean;
+  priorityPercent: number;
+  priorityCost: number;
+  /** Сумма до минимальной стоимости и округления — уже с наценкой за приоритет */
   subtotal: number;
   total: number;
   rounding: number;
@@ -60,7 +66,8 @@ export function getComplexityMultiplier(row: PricingItem, complexity: Complexity
 /**
  * Итоговая формула:
  *   base_price + (ширина × высота × коэффициент сложности × цена за см²)
- *   + стоимость пошива (если выбран) → не ниже minPrice → округление вверх до шага rounding.
+ *   + стоимость пошива (если выбран) + наценка за приоритетный заказ (если выбран)
+ *   → не ниже minPrice → округление вверх до шага rounding.
  */
 export function calculatePrice(input: CalcInput): CalcBreakdown {
   const row = findPricingRow(input.pricing, input.itemType);
@@ -73,7 +80,14 @@ export function calculatePrice(input: CalcInput): CalcBreakdown {
   const complexityMultiplier = getComplexityMultiplier(row, input.complexity);
   const embroideryCost = area * pricePerCm2 * complexityMultiplier;
   const sewingCost = input.sewing ? Math.max(0, safeNumber(row.sewing_price, 0)) : 0;
-  const subtotal = basePrice + embroideryCost + sewingCost;
+  const workSubtotal = basePrice + embroideryCost + sewingCost;
+
+  const priority = Boolean(input.priority);
+  const priorityPercent = priority
+    ? Math.max(0, Math.round(safeNumber(input.settings?.priorityPercent, 0)))
+    : 0;
+  const priorityCost = priority ? Math.round(workSubtotal * priorityPercent) / 100 : 0;
+  const subtotal = workSubtotal + priorityCost;
 
   const minPrice = Math.max(0, safeNumber(input.settings?.minPrice, 0));
   const withMin = Math.max(subtotal, minPrice);
@@ -92,6 +106,9 @@ export function calculatePrice(input: CalcInput): CalcBreakdown {
     complexityMultiplier,
     embroideryCost,
     sewingCost,
+    priority,
+    priorityPercent,
+    priorityCost,
     subtotal,
     total: Math.round(total),
     rounding,
@@ -104,6 +121,7 @@ export interface CalcRangeInput {
   width: number;
   height: number;
   sewing: boolean;
+  priority?: boolean;
   pricing: PricingItem[];
   settings: CalculatorSettings;
 }
@@ -141,6 +159,8 @@ export interface OrderTextInput {
   width: number;
   height: number;
   sewing: boolean;
+  priority: boolean;
+  priorityPercent: number;
   totalMin: number;
   totalMax: number;
   hasReference: boolean;
@@ -151,12 +171,17 @@ export function buildOrderText(input: OrderTextInput): string {
   const hi = Math.max(input.totalMin, input.totalMax);
   const priceText =
     Math.abs(hi - lo) < 0.005 ? formatPrice(lo) : `от ${formatPrice(lo)} до ${formatPrice(hi)}`;
+  const priorityPercent = Math.max(0, Math.round(safeNumber(input.priorityPercent, 0)));
+  const priorityText = input.priority
+    ? `приоритетный заказ — вне очереди${priorityPercent > 0 ? ` (наценка +${priorityPercent}%)` : ""}`
+    : "обычный — в порядке очереди";
   const lines = [
     "Здравствуйте! Хочу заказать вышивку.",
     `Изделие: ${ITEM_TYPES[input.itemType].label}`,
     `Позиция: ${POSITIONS[input.position].label}`,
     `Размер: ${formatCm(input.width)} × ${formatCm(input.height)} см`,
     `Пошив: ${input.sewing ? "нужен" : "не нужен, принесу своё изделие"}`,
+    `Срочность: ${priorityText}`,
     `Ориентировочная стоимость: ${priceText}`,
   ];
   if (input.hasReference) {

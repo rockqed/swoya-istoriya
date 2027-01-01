@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -17,8 +17,12 @@ interface MobileMenuProps {
   onClose: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function MobileMenu({ open, onClose }: MobileMenuProps) {
   const pathname = usePathname();
+  const panelRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     onClose();
@@ -28,15 +32,57 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+    const panel = panelRef.current;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const getFocusable = () => {
+      if (!panel) return [] as HTMLElement[];
+      return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (element) => element.getClientRects().length > 0 && !element.hasAttribute("disabled"),
+      );
     };
+
+    // Переводим фокус внутрь меню, чтобы Tab не уводил на страницу под ним.
+    const initial = getFocusable()[0] ?? panel;
+    initial?.focus();
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = getFocusable();
+      if (!panel) return;
+      if (items.length === 0) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const inside = active ? panel.contains(active) : false;
+      if (event.shiftKey) {
+        if (!inside || active === first) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!inside || active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
+      document.body.style.overflow = prevOverflow;
+      // Возвращаем фокус на кнопку, с которой открыли меню.
+      if (previousFocus && document.contains(previousFocus)) previousFocus.focus();
     };
   }, [open, onClose]);
 
@@ -53,7 +99,9 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
             onClick={onClose}
           />
           <motion.aside
-            className="absolute inset-y-0 right-0 flex w-[88%] max-w-[400px] flex-col overflow-y-auto bg-bg shadow-2xl"
+            ref={panelRef}
+            tabIndex={-1}
+            className="absolute inset-y-0 right-0 flex w-[88%] max-w-[400px] flex-col overflow-y-auto bg-bg shadow-2xl outline-none"
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
@@ -104,7 +152,10 @@ export function MobileMenu({ open, onClose }: MobileMenuProps) {
                 Рассчитать стоимость
               </Link>
               <div className="grid gap-2.5 text-sm">
-                <a href={siteConfig.phoneHref} className="flex items-center gap-3 font-semibold text-fg transition hover:text-primary dark:hover:text-accent">
+                <a
+                  href={siteConfig.phoneHref}
+                  className="inline-flex min-h-11 items-center gap-3 font-semibold text-fg transition hover:text-primary dark:hover:text-accent"
+                >
                   <Phone className="h-4 w-4 shrink-0 text-primary dark:text-accent" aria-hidden="true" />
                   {siteConfig.phone}
                 </a>

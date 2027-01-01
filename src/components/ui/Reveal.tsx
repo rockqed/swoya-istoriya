@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 interface RevealProps {
   children: ReactNode;
@@ -12,6 +12,22 @@ interface RevealProps {
 }
 
 export function Reveal({ children, className, delay = 0, y = 22, once = true }: RevealProps) {
+  const reduceMotion = useReducedMotion();
+
+  // При «уменьшить движение» не скрываем контент до прокрутки: показываем сразу.
+  if (reduceMotion) {
+    return (
+      <motion.div
+        className={className}
+        initial={false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0 }}
+      >
+        {children}
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       className={className}

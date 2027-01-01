@@ -54,8 +54,9 @@ export const metadata: Metadata = {
     images: ["/og-image.jpg"],
   },
   formatDetection: {
-    telephone: true,
-    address: true,
+    telephone: false,
+    address: false,
+    email: false,
   },
 };
 

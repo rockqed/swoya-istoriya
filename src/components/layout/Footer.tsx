@@ -36,7 +36,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="inline-flex min-h-[36px] items-center text-sm text-muted transition hover:text-primary dark:hover:text-accent"
+                    className="inline-flex min-h-11 items-center text-sm text-muted transition hover:text-primary dark:hover:text-accent"
                   >
                     {link.label}
                   </Link>
@@ -52,7 +52,7 @@ export function Footer() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="inline-flex min-h-[36px] items-center text-sm text-muted transition hover:text-primary dark:hover:text-accent"
+                    className="inline-flex min-h-11 items-center text-sm text-muted transition hover:text-primary dark:hover:text-accent"
                   >
                     {link.label}
                   </Link>
@@ -67,7 +67,7 @@ export function Footer() {
               <li>
                 <a
                   href={siteConfig.phoneHref}
-                  className="inline-flex items-center gap-2.5 font-display text-lg font-bold text-fg transition hover:text-primary dark:hover:text-accent"
+                  className="inline-flex min-h-11 items-center gap-2.5 font-display text-lg font-bold text-fg transition hover:text-primary dark:hover:text-accent"
                 >
                   <Phone className="h-4 w-4 shrink-0 text-primary dark:text-accent" aria-hidden="true" />
                   {siteConfig.phone}
@@ -99,12 +99,7 @@ export function Footer() {
           <p>
             © <FooterYear initial={year} /> Своя история. Чита.
           </p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span>Машинная вышивка и пошив изделий</span>
-            <Link href="/admin/login" className="transition hover:text-primary dark:hover:text-accent">
-              Панель управления
-            </Link>
-          </div>
+          <p>Машинная вышивка и пошив изделий</p>
         </div>
       </div>
     </footer>

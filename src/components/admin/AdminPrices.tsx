@@ -62,6 +62,7 @@ interface DraftRow {
 interface DraftSettings {
   rounding: string;
   minPrice: string;
+  priorityPercent: string;
 }
 
 function numToInput(value: number): string {
@@ -110,6 +111,7 @@ function settingsToDraft(settings: CalculatorSettings): DraftSettings {
   return {
     rounding: numToInput(settings.rounding),
     minPrice: numToInput(settings.minPrice),
+    priorityPercent: numToInput(settings.priorityPercent),
   };
 }
 
@@ -117,17 +119,43 @@ interface ParsedDraft {
   rows: PricingItem[];
   rounding: number;
   minPrice: number;
+  priorityPercent: number;
   error: string | null;
 }
+
+const MAX_PRIORITY_PERCENT = 500;
 
 function parseDraft(rows: DraftRow[], settings: DraftSettings): ParsedDraft {
   const rounding = settings.rounding.trim() === "" ? 0 : inputToNum(settings.rounding);
   if (!Number.isFinite(rounding) || rounding < 0) {
-    return { rows: [], rounding: 0, minPrice: 0, error: "Шаг округления — число от 0 и выше." };
+    return {
+      rows: [],
+      rounding: 0,
+      minPrice: 0,
+      priorityPercent: 0,
+      error: "Шаг округления — число от 0 и выше.",
+    };
   }
   const minPrice = settings.minPrice.trim() === "" ? 0 : inputToNum(settings.minPrice);
   if (!Number.isFinite(minPrice) || minPrice < 0) {
-    return { rows: [], rounding: 0, minPrice: 0, error: "Минимальная стоимость — число от 0 и выше." };
+    return {
+      rows: [],
+      rounding: 0,
+      minPrice: 0,
+      priorityPercent: 0,
+      error: "Минимальная стоимость — число от 0 и выше.",
+    };
+  }
+  const priorityPercent =
+    settings.priorityPercent.trim() === "" ? 0 : inputToNum(settings.priorityPercent);
+  if (!Number.isFinite(priorityPercent) || priorityPercent < 0 || priorityPercent > MAX_PRIORITY_PERCENT) {
+    return {
+      rows: [],
+      rounding: 0,
+      minPrice: 0,
+      priorityPercent: 0,
+      error: `Наценка за приоритет — число от 0 до ${MAX_PRIORITY_PERCENT}%.`,
+    };
   }
 
   const parsed: PricingItem[] = [];
@@ -140,16 +168,29 @@ function parseDraft(rows: DraftRow[], settings: DraftSettings): ParsedDraft {
     const complex = inputToNum(row.complexity_complex);
     const sewing = inputToNum(row.sewing_price);
     if (![base, ppc, simple, medium, complex, sewing].every(Number.isFinite)) {
-      return { rows: [], rounding: 0, minPrice: 0, error: `«${label}»: заполните все поля числами.` };
+      return {
+        rows: [],
+        rounding: 0,
+        minPrice: 0,
+        priorityPercent: 0,
+        error: `«${label}»: заполните все поля числами.`,
+      };
     }
     if (base < 0 || ppc < 0 || sewing < 0) {
-      return { rows: [], rounding: 0, minPrice: 0, error: `«${label}»: цены не могут быть отрицательными.` };
+      return {
+        rows: [],
+        rounding: 0,
+        minPrice: 0,
+        priorityPercent: 0,
+        error: `«${label}»: цены не могут быть отрицательными.`,
+      };
     }
     if (simple <= 0 || medium <= 0 || complex <= 0) {
       return {
         rows: [],
         rounding: 0,
         minPrice: 0,
+        priorityPercent: 0,
         error: `«${label}»: коэффициенты сложности должны быть больше нуля.`,
       };
     }
@@ -164,7 +205,13 @@ function parseDraft(rows: DraftRow[], settings: DraftSettings): ParsedDraft {
     });
   }
 
-  return { rows: parsed, rounding: Math.floor(rounding), minPrice: Math.round(minPrice), error: null };
+  return {
+    rows: parsed,
+    rounding: Math.floor(rounding),
+    minPrice: Math.round(minPrice),
+    priorityPercent: Math.round(priorityPercent),
+    error: null,
+  };
 }
 
 function errorText(error: unknown, fallback: string): string {
@@ -239,7 +286,11 @@ export function AdminPrices() {
 
   const previews = useMemo(() => {
     if (parsed.error) return null;
-    const calcSettings: CalculatorSettings = { rounding: parsed.rounding, minPrice: parsed.minPrice };
+    const calcSettings: CalculatorSettings = {
+      rounding: parsed.rounding,
+      minPrice: parsed.minPrice,
+      priorityPercent: parsed.priorityPercent,
+    };
     const map = new Map<ItemType, Record<Complexity | "mediumSewing", number>>();
     for (const row of parsed.rows) {
       const calc = (complexity: Complexity, sewing: boolean) =>
@@ -295,7 +346,11 @@ export function AdminPrices() {
     }
     setSaving(true);
     try {
-      await savePricing(result.rows, { rounding: result.rounding, minPrice: result.minPrice });
+      await savePricing(result.rows, {
+        rounding: result.rounding,
+        minPrice: result.minPrice,
+        priorityPercent: result.priorityPercent,
+      });
       setDirty(false);
       toast("Цены и формулы сохранены", "success");
     } catch (error) {
@@ -307,6 +362,8 @@ export function AdminPrices() {
 
   const roundingNum = settings.rounding.trim() === "" ? 0 : inputToNum(settings.rounding);
   const minPriceNum = settings.minPrice.trim() === "" ? 0 : inputToNum(settings.minPrice);
+  const priorityPercentNum =
+    settings.priorityPercent.trim() === "" ? 0 : inputToNum(settings.priorityPercent);
 
   return (
     <div>
@@ -335,8 +392,9 @@ export function AdminPrices() {
             <h2 className="font-display text-base font-bold text-fg">Как считается стоимость</h2>
             <p className="mt-1 text-sm leading-relaxed text-muted">
               Итог = базовая цена изделия + (ширина × высота × коэффициент сложности × цена за см²) +
-              пошив (если он нужен). Затем сумма сравнивается с минимальной стоимостью заказа и
-              округляется <span className="font-semibold text-fg">вверх</span> до шага округления.
+              пошив (если он нужен) + наценка за приоритетный заказ (если клиент выбрал его). Затем
+              сумма сравнивается с минимальной стоимостью заказа и округляется{" "}
+              <span className="font-semibold text-fg">вверх</span> до шага округления.
             </p>
           </div>
         </div>
@@ -348,7 +406,7 @@ export function AdminPrices() {
           <Settings2 className="h-5 w-5 text-primary dark:text-accent" aria-hidden="true" />
           <h2 className="font-display text-lg font-bold text-fg">Общие правила расчёта</h2>
         </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <NumberField
             id="calc-rounding"
             label="Шаг округления вверх"
@@ -365,6 +423,14 @@ export function AdminPrices() {
             onChange={(value) => updateSetting("minPrice", value)}
             hint="Если расчёт по формуле получился меньше этой суммы, на сайте применится она. Укажите 0, чтобы не использовать минимум."
           />
+          <NumberField
+            id="calc-priority"
+            label="Наценка за приоритетный заказ"
+            suffix="%"
+            value={settings.priorityPercent}
+            onChange={(value) => updateSetting("priorityPercent", value)}
+            hint="Добавляется к стоимости работ, если клиент выбирает приоритетный заказ — он делается вне очереди. Укажите 0, чтобы приоритет не влиял на цену. Максимум — 500%."
+          />
         </div>
         {parsed.error ? (
           <p role="alert" className="mt-4 flex items-start gap-2 rounded-2xl bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
@@ -375,7 +441,8 @@ export function AdminPrices() {
           <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-muted">
             <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-600 dark:text-accent" aria-hidden="true" />
             Сейчас: округление до {roundingNum > 0 ? `${formatPrice(roundingNum)}` : "целого рубля"}
-            {minPriceNum > 0 ? `, минимальная стоимость заказа — ${formatPrice(minPriceNum)}` : ", без минимальной стоимости"}.
+            {minPriceNum > 0 ? `, минимальная стоимость заказа — ${formatPrice(minPriceNum)}` : ", без минимальной стоимости"}
+            {priorityPercentNum > 0 ? `, наценка за приоритет — ${priorityPercentNum}%` : ", приоритетный заказ без наценки"}.
           </p>
         )}
       </section>

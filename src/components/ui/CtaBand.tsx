@@ -44,7 +44,7 @@ export function CtaBand({
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </Link>
               <a
-                href={siteConfig.socials.vk.url}
+                href={siteConfig.socials.vk.chatUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(

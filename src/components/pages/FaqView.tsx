@@ -44,7 +44,7 @@ export function FaqView() {
               </p>
               <div className="mt-5 flex flex-col gap-2.5">
                 <a
-                  href={siteConfig.socials.vk.url}
+                  href={siteConfig.socials.vk.chatUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={cn(buttonVariants({ variant: "secondary", size: "md" }), "w-full")}

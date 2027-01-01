@@ -43,6 +43,8 @@ export interface CalculatorSettings {
   rounding: number;
   /** Минимальная стоимость заказа, ₽ (0 — без минимума) */
   minPrice: number;
+  /** Наценка за приоритетный заказ (вне очереди), % от стоимости работ (0 — без наценки) */
+  priorityPercent: number;
 }
 
 export type PositionId =

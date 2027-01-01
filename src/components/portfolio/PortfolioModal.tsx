@@ -75,7 +75,7 @@ export function PortfolioModal({ item, onClose }: PortfolioModalProps) {
                 Рассчитать похожий заказ
               </Link>
               <a
-                href={siteConfig.socials.vk.url}
+                href={siteConfig.socials.vk.chatUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(buttonVariants({ variant: "outline", size: "md" }), "w-full")}

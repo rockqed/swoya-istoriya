@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -86,6 +86,7 @@ const PROCESS = [
 export function HomeView() {
   const { portfolio, loading, error, refresh } = useData();
   const [selected, setSelected] = useState<PortfolioItem | null>(null);
+  const reduceMotion = useReducedMotion();
   const latest = portfolio.slice(0, 6);
 
   return (
@@ -160,8 +161,10 @@ export function HomeView() {
               </div>
 
               <motion.div
-                animate={{ y: [0, -9, 0] }}
-                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                animate={reduceMotion ? undefined : { y: [0, -9, 0] }}
+                transition={
+                  reduceMotion ? undefined : { duration: 6, repeat: Infinity, ease: "easeInOut" }
+                }
                 className="absolute bottom-0 left-0 flex w-[56%] items-center gap-2.5 overflow-hidden rounded-[1.6rem] border-[6px] border-bg bg-surface p-3 shadow-glow sm:w-[58%] sm:gap-3 sm:p-5"
               >
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-accent text-[#141414] shadow-lime sm:h-11 sm:w-11">
@@ -414,7 +417,7 @@ export function HomeView() {
                     <ArrowRight className="h-5 w-5" aria-hidden="true" />
                   </Link>
                   <a
-                    href={siteConfig.socials.vk.url}
+                    href={siteConfig.socials.vk.chatUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={cn(

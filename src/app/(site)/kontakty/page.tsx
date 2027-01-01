@@ -73,7 +73,7 @@ export default function ContactsPage() {
                         Позвонить
                       </a>
                       <a
-                        href={siteConfig.socials.vk.url}
+                        href={siteConfig.socials.vk.chatUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className={buttonVariants({ size: "sm", variant: "outline" })}
@@ -197,11 +197,17 @@ export default function ContactsPage() {
 
         <Reveal className="mt-8 text-center text-sm text-muted">
           Не знаете точно, что нужно?{" "}
-          <Link href="/kalkulyator" className="font-semibold text-primary underline-offset-4 hover:underline dark:text-accent">
+          <Link
+            href="/kalkulyator"
+            className="inline-flex min-h-11 items-center align-middle font-semibold text-primary underline-offset-4 hover:underline dark:text-accent"
+          >
             Рассчитайте стоимость заказа
           </Link>{" "}
           или{" "}
-          <Link href="/faq" className="font-semibold text-primary underline-offset-4 hover:underline dark:text-accent">
+          <Link
+            href="/faq"
+            className="inline-flex min-h-11 items-center align-middle font-semibold text-primary underline-offset-4 hover:underline dark:text-accent"
+          >
             загляните в FAQ
           </Link>
           .

@@ -14,7 +14,7 @@ const TWO_GIS_URL = "https://2gis.ru/chita/firm/70000001052379539";
 
 function Stars({ rating }: { rating: number }) {
   return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`Оценка ${rating} из 5`}>
+    <span className="inline-flex items-center gap-0.5" role="img" aria-label={`Оценка ${rating} из 5`}>
       {[1, 2, 3, 4, 5].map((value) => (
         <Star
           key={value}
