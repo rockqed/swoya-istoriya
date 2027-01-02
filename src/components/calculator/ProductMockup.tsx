@@ -21,7 +21,7 @@ interface Spot {
 const PX_PER_CM: Record<Family, number> = {
   tshirt: 3.0,
   hoodie: 2.8,
-  cap: 13.0,
+  cap: 10.0,
   robe: 2.77,
   towel: 4.3,
   patch: 8.6,
@@ -59,7 +59,7 @@ const SPOTS: Record<Family, Partial<Record<PositionId, Spot>>> = {
     bottom: { x: 200, y: 322 },
   },
   cap: {
-    center: { x: 200, y: 188 },
+    center: { x: 200, y: 172 },
   },
   towel: {
     center: { x: 200, y: 185 },

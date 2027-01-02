@@ -103,34 +103,49 @@ function Hoodie({ back }: { back: boolean }) {
 function Cap() {
   return (
     <g strokeLinecap="round" strokeLinejoin="round">
-      <Shadow cy={344} rx={128} ry={10} />
+      <Shadow cy={334} rx={108} ry={9} />
 
       {/* тулья */}
       <path
-        d="M 76 248 C 70 164 122 98 200 98 C 278 98 330 164 324 248 C 280 274 120 274 76 248 Z"
+        d="M 88 234 C 82 204 84 170 98 140 C 116 102 156 78 200 78 C 244 78 284 102 302 140 C 316 170 318 204 312 234 C 268 252 132 252 88 234 Z"
         className="si-fabric si-edge"
         strokeWidth={OUT}
       />
+      {/* боковые панели — чуть темнее центральной */}
+      <path
+        d="M 196 80 C 168 88 128 152 118 240 L 88 234 C 82 204 84 170 98 140 C 116 102 156 78 196 80 Z"
+        className="si-fabric-deep"
+        fillOpacity={0.55}
+      />
+      <path
+        d="M 204 80 C 232 88 272 152 282 240 L 312 234 C 318 204 316 170 302 140 C 284 102 244 78 204 80 Z"
+        className="si-fabric-deep"
+        fillOpacity={0.55}
+      />
       {/* швы панелей */}
       <g className="si-seam" fill="none" strokeWidth={DET}>
-        <path d="M 195 102 C 160 128 130 178 118 246" />
-        <path d="M 205 102 C 240 128 270 178 282 246" />
-        <circle cx="112" cy="190" r="4.2" />
-        <circle cx="288" cy="190" r="4.2" />
+        <path d="M 194 81 C 160 92 124 160 118 240" />
+        <path d="M 206 81 C 240 92 276 160 282 240" />
       </g>
-      {/* пуговица сверху */}
-      <ellipse cx="200" cy="96" rx="13" ry="8" className="si-fabric-solid si-edge" strokeWidth={DET + 0.5} />
+      {/* люверсы */}
+      <g className="si-fabric-deep si-edge" strokeWidth={1.8}>
+        <circle cx="128" cy="128" r="3.2" />
+        <circle cx="272" cy="128" r="3.2" />
+      </g>
+
+      {/* кнопка сверху */}
+      <circle cx="200" cy="76" r="7.5" className="si-fabric-deep si-edge" strokeWidth={DET} />
 
       {/* козырёк */}
       <path
-        d="M 62 240 C 48 300 116 330 200 330 C 284 330 352 300 338 240 C 300 262 100 262 62 240 Z"
-        className="si-fabric-deep si-edge"
+        d="M 110 236 C 96 262 116 294 200 300 C 284 294 304 262 290 236 C 262 248 138 248 110 236 Z"
+        className="si-fabric si-edge"
         strokeWidth={OUT}
       />
       {/* строчка по козырьку */}
       <g className="si-seam" fill="none" strokeWidth={STITCH} strokeDasharray={DASH}>
-        <path d="M 66 246 C 104 268 296 268 334 246" />
-        <path d="M 80 264 C 98 298 144 314 200 314 C 256 314 302 298 320 264" />
+        <path d="M 122 252 C 112 270 132 288 200 292 C 268 288 288 270 278 252" />
+        <path d="M 136 254 C 132 264 150 276 200 279 C 250 276 268 264 264 254" />
       </g>
     </g>
   );
