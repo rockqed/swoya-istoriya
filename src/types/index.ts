@@ -20,10 +20,9 @@ export interface PortfolioItem {
 export type ItemType =
   | "tshirt"
   | "hoodie"
+  | "cap"
   | "towel"
   | "robe"
-  | "pillow"
-  | "metric"
   | "patch"
   | "custom";
 

@@ -100,6 +100,42 @@ function Hoodie({ back }: { back: boolean }) {
   );
 }
 
+function Cap() {
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <Shadow cy={344} rx={128} ry={10} />
+
+      {/* тулья */}
+      <path
+        d="M 76 248 C 70 164 122 98 200 98 C 278 98 330 164 324 248 C 280 274 120 274 76 248 Z"
+        className="si-fabric si-edge"
+        strokeWidth={OUT}
+      />
+      {/* швы панелей */}
+      <g className="si-seam" fill="none" strokeWidth={DET}>
+        <path d="M 195 102 C 160 128 130 178 118 246" />
+        <path d="M 205 102 C 240 128 270 178 282 246" />
+        <circle cx="112" cy="190" r="4.2" />
+        <circle cx="288" cy="190" r="4.2" />
+      </g>
+      {/* пуговица сверху */}
+      <ellipse cx="200" cy="96" rx="13" ry="8" className="si-fabric-solid si-edge" strokeWidth={DET + 0.5} />
+
+      {/* козырёк */}
+      <path
+        d="M 62 240 C 48 300 116 330 200 330 C 284 330 352 300 338 240 C 300 262 100 262 62 240 Z"
+        className="si-fabric-deep si-edge"
+        strokeWidth={OUT}
+      />
+      {/* строчка по козырьку */}
+      <g className="si-seam" fill="none" strokeWidth={STITCH} strokeDasharray={DASH}>
+        <path d="M 66 246 C 104 268 296 268 334 246" />
+        <path d="M 80 264 C 98 298 144 314 200 314 C 256 314 302 298 320 264" />
+      </g>
+    </g>
+  );
+}
+
 function Robe({ back }: { back: boolean }) {
   const neck = back ? "C 224 78 176 78 168 54 Z" : "L 200 126 Z";
   return (
@@ -179,59 +215,6 @@ function Towel() {
   );
 }
 
-function Pillow() {
-  return (
-    <g strokeLinecap="round" strokeLinejoin="round">
-      <Shadow cy={332} rx={108} ry={9} />
-      <rect x="88" y="88" width="224" height="224" rx="54" className="si-fabric si-edge" strokeWidth={OUT} />
-      <rect
-        x="99"
-        y="99"
-        width="202"
-        height="202"
-        rx="45"
-        className="si-seam"
-        fill="none"
-        strokeWidth={STITCH}
-        strokeDasharray={DASH}
-      />
-      <g className="si-seam" fill="none" strokeWidth={1.6} strokeDasharray="3 4">
-        <path d="M 106 110 C 114 118 122 124 134 130" />
-        <path d="M 294 110 C 286 118 278 124 266 130" />
-        <path d="M 106 290 C 114 282 122 276 134 270" />
-        <path d="M 294 290 C 286 282 278 276 266 270" />
-      </g>
-    </g>
-  );
-}
-
-function Metric() {
-  return (
-    <g strokeLinecap="round" strokeLinejoin="round">
-      <Shadow cy={372} rx={116} ry={9} />
-      {/* подвес и винт */}
-      <circle cx="200" cy="26" r="9" className="si-wood" fill="none" strokeWidth="4.5" />
-      <rect x="184" y="40" width="32" height="34" rx="6" className="si-fabric-solid si-edge" strokeWidth={OUT} />
-      <rect x="214" y="50" width="24" height="10" rx="5" className="si-wood-fill" strokeWidth="2.2" />
-
-      {/* ткань и пяльцы */}
-      <circle cx="200" cy="208" r="136" className="si-fabric" />
-      <circle cx="200" cy="208" r="143" className="si-wood" fill="none" strokeWidth="15" />
-      <circle cx="200" cy="208" r="151" className="si-wood-edge" fill="none" strokeWidth="2.2" />
-      <circle cx="200" cy="208" r="135" className="si-wood-edge" fill="none" strokeWidth="2" />
-      <circle
-        cx="200"
-        cy="208"
-        r="124"
-        className="si-seam"
-        fill="none"
-        strokeWidth={STITCH}
-        strokeDasharray={DASH}
-      />
-    </g>
-  );
-}
-
 function Patch() {
   return (
     <g strokeLinecap="round" strokeLinejoin="round">
@@ -253,9 +236,8 @@ function Patch() {
 export function ProductArt({ family, back }: { family: Family; back: boolean }) {
   if (family === "tshirt") return <Tshirt back={back} />;
   if (family === "hoodie") return <Hoodie back={back} />;
+  if (family === "cap") return <Cap />;
   if (family === "robe") return <Robe back={back} />;
   if (family === "towel") return <Towel />;
-  if (family === "pillow") return <Pillow />;
-  if (family === "metric") return <Metric />;
   return <Patch />;
 }

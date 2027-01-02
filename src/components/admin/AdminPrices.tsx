@@ -4,9 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Bath,
   Calculator,
+  Cap,
   Check,
-  Cloud,
-  Frame,
   Info,
   Layers,
   Loader2,
@@ -41,10 +40,9 @@ import type { CalculatorSettings, Complexity, ItemType, PricingItem } from "@/ty
 const ITEM_ICONS: Record<ItemType, LucideIcon> = {
   tshirt: Shirt,
   hoodie: Layers,
+  cap: Cap,
   towel: RectangleHorizontal,
   robe: Bath,
-  pillow: Cloud,
-  metric: Frame,
   patch: Shield,
   custom: PencilRuler,
 };

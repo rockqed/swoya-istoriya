@@ -21,10 +21,9 @@ interface Spot {
 const PX_PER_CM: Record<Family, number> = {
   tshirt: 3.0,
   hoodie: 2.8,
+  cap: 13.0,
   robe: 2.77,
   towel: 4.3,
-  pillow: 5.6,
-  metric: 9.0,
   patch: 8.6,
 };
 
@@ -59,15 +58,12 @@ const SPOTS: Record<Family, Partial<Record<PositionId, Spot>>> = {
     sleeve: { x: 310, y: 176, rot: 80 },
     bottom: { x: 200, y: 322 },
   },
+  cap: {
+    center: { x: 200, y: 188 },
+  },
   towel: {
     center: { x: 200, y: 185 },
     bottom: { x: 200, y: 260 },
-  },
-  pillow: {
-    center: { x: 200, y: 200 },
-  },
-  metric: {
-    center: { x: 200, y: 208 },
   },
   patch: {
     center: { x: 200, y: 180 },
@@ -78,17 +74,6 @@ function spotFor(family: Family, position: PositionId): Spot {
   const spots = SPOTS[family];
   return spots[position] ?? spots.center ?? spots.chest_center ?? { x: 200, y: 150 };
 }
-
-/** Область вышивки: прямоугольник со скруглением, кроме метрики (овал). */
-const SHAPE: Record<Family, "oval" | "rounded"> = {
-  tshirt: "rounded",
-  hoodie: "rounded",
-  robe: "rounded",
-  towel: "rounded",
-  pillow: "rounded",
-  metric: "oval",
-  patch: "rounded",
-};
 
 export interface ProductMockupProps {
   itemType: ItemType;
@@ -121,11 +106,7 @@ export function ProductMockup({
 
   const family = FAMILY_BY_ITEM[itemType];
   const fallbackPos: PositionId =
-    family === "pillow" || family === "metric" || family === "patch"
-      ? "center"
-      : family === "towel"
-        ? "center"
-        : "chest_center";
+    family === "cap" || family === "patch" || family === "towel" ? "center" : "chest_center";
   const pos = position ?? fallbackPos;
   const isBack = pos === "back" && (family === "tshirt" || family === "hoodie" || family === "robe");
   const spot = spotFor(family, pos);
@@ -146,8 +127,7 @@ export function ProductMockup({
   const left = cx - boxW / 2;
   const top = cy - boxH / 2;
 
-  const oval = SHAPE[family] === "oval";
-  const radius = oval ? 0 : family === "patch" ? Math.min(boxW, boxH) * 0.16 : Math.min(9, boxW * 0.1, boxH * 0.1);
+  const radius = family === "patch" ? Math.min(boxW, boxH) * 0.16 : Math.min(9, boxW * 0.1, boxH * 0.1);
 
   // Всё внутри SVG масштабируется вместе со схемой. Надпись «ВЫШИВКА» с разрядкой
   // занимает по ширине ≈ 6 × размер шрифта (проверено по getBBox), поэтому
@@ -168,19 +148,7 @@ export function ProductMockup({
   const middle = (top + boxH / 2).toFixed(2);
   const imageTransform = `translate(${center} ${middle}) scale(${zoom}) translate(${-Number(center)} ${-Number(middle)})`;
 
-  const frame = oval ? (
-    <ellipse
-      cx={center}
-      cy={middle}
-      rx={boxW / 2}
-      ry={boxH / 2}
-      fill="none"
-      className="si-emb-stroke"
-      strokeWidth={2.2}
-      strokeDasharray="6 5"
-      strokeLinecap="round"
-    />
-  ) : (
+  const frame = (
     <rect
       x={left}
       y={top}
@@ -195,11 +163,7 @@ export function ProductMockup({
     />
   );
 
-  const clipShape = oval ? (
-    <ellipse cx={center} cy={middle} rx={boxW / 2} ry={boxH / 2} />
-  ) : (
-    <rect x={left} y={top} width={boxW} height={boxH} rx={radius} />
-  );
+  const clipShape = <rect x={left} y={top} width={boxW} height={boxH} rx={radius} />;
 
   const FabricDefs = (
     <defs>
@@ -242,11 +206,7 @@ export function ProductMockup({
             </>
           ) : (
             <>
-              {oval ? (
-                <ellipse cx={center} cy={middle} rx={boxW / 2} ry={boxH / 2} className="si-emb-fill" />
-              ) : (
-                <rect x={left} y={top} width={boxW} height={boxH} rx={radius} className="si-emb-fill" />
-              )}
+              <rect x={left} y={top} width={boxW} height={boxH} rx={radius} className="si-emb-fill" />
               {frame}
               {showIcon ? (
                 <g transform={`translate(${center} ${middle}) scale(${iconScale.toFixed(3)})`} className="si-emb-text">

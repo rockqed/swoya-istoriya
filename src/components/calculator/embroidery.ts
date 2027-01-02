@@ -1,15 +1,14 @@
 import type { ItemType, PositionId } from "@/types";
 
 /** Семейство изделия: определяет 2D-схему и пределы области вышивки. */
-export type Family = "tshirt" | "hoodie" | "robe" | "towel" | "pillow" | "metric" | "patch";
+export type Family = "tshirt" | "hoodie" | "cap" | "robe" | "towel" | "patch";
 
 export const FAMILY_BY_ITEM: Record<ItemType, Family> = {
   tshirt: "tshirt",
   hoodie: "hoodie",
+  cap: "cap",
   robe: "robe",
   towel: "towel",
-  pillow: "pillow",
-  metric: "metric",
   patch: "patch",
   custom: "tshirt",
 };
@@ -45,6 +44,9 @@ const LIMITS: Record<Family, Partial<Record<PositionId, SizeLimit>>> = {
     bottom: { maxW: 26, maxH: 14 },
     center: { maxW: 28, maxH: 26 },
   },
+  cap: {
+    center: { maxW: 11, maxH: 6 },
+  },
   robe: {
     chest_center: { maxW: 22, maxH: 24 },
     chest_left: { maxW: 12, maxH: 11 },
@@ -57,12 +59,6 @@ const LIMITS: Record<Family, Partial<Record<PositionId, SizeLimit>>> = {
   towel: {
     center: { maxW: 28, maxH: 18 },
     bottom: { maxW: 26, maxH: 10 },
-  },
-  pillow: {
-    center: { maxW: 28, maxH: 28 },
-  },
-  metric: {
-    center: { maxW: 30, maxH: 30 },
   },
   patch: {
     center: { maxW: 17, maxH: 17 },

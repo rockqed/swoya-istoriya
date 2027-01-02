@@ -79,10 +79,9 @@ npm run dev
 | --- | ---: | ---: | ---: |
 | Футболка | 0 | 8 | 800 |
 | Худи / толстовка | 500 | 8 | 1800 |
+| Кепка | 300 | 8 | 700 |
 | Полотенце | 300 | 8 | 500 |
 | Халат | 800 | 8 | 1600 |
-| Подушка | 400 | 8 | 700 |
-| Метрика | 600 | 8 | 800 |
 | Шеврон / аппликация | 200 | 8 | 150 |
 | Своё изделие | 0 | 8 | 0 (по договорённости) |
 
@@ -142,7 +141,7 @@ npm run dev
 | Таблица | Колонки |
 | --- | --- |
 | `portfolio` | `id` (uuid), `title`, `description`, `price` (int, может быть null), `category` (id категории из `settings`, например `hoodies`, `custom-caps`), `image_url`, `created_at` |
-| `pricing` | `item_type` (PK: `tshirt`, `hoodie`, `towel`, `robe`, `pillow`, `metric`, `patch`, `custom`), `base_price`, `price_per_cm2`, `complexity_simple`, `complexity_medium`, `complexity_complex`, `sewing_price`, `updated_at` |
+| `pricing` | `item_type` (PK: `tshirt`, `hoodie`, `cap`, `towel`, `robe`, `patch`, `custom`), `base_price`, `price_per_cm2`, `complexity_simple`, `complexity_medium`, `complexity_complex`, `sewing_price`, `updated_at` |
 | `settings` | `key` (PK: `calculator` → `{ "rounding": 10, "minPrice": 0 }`; `portfolio_categories` → массив `{ "id", "label", "description" }` в порядке показа), `value` (jsonb), `updated_at` |
 | `faq` | `id` (uuid), `question`, `answer`, `sort_order`, `created_at` |
 | `reviews` | `id` (uuid), `author`, `text`, `rating` (1–5), `source`, `created_at` |

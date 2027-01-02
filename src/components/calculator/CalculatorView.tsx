@@ -7,11 +7,10 @@ import {
   ArrowLeft,
   ArrowRight,
   Bath,
+  Cap,
   Check,
   Clock,
-  Cloud,
   Copy,
-  Frame,
   ImagePlus,
   Info,
   Layers,
@@ -61,10 +60,9 @@ import type { ItemType, PositionId } from "@/types";
 const ITEM_ICONS: Record<ItemType, LucideIcon> = {
   tshirt: Shirt,
   hoodie: Layers,
+  cap: Cap,
   towel: RectangleHorizontal,
   robe: Bath,
-  pillow: Cloud,
-  metric: Frame,
   patch: Shield,
   custom: PencilRuler,
 };
@@ -1242,7 +1240,7 @@ export function CalculatorView() {
                             </span>
                             <span className="mt-4 font-display text-lg font-bold text-fg">Принесу своё</span>
                             <span className="mt-1 text-sm leading-relaxed text-muted">
-                              У вас уже есть изделие: футболка, худи, полотенце, халат, подушка или
+                              У вас уже есть изделие: футболка, худи, кепка, полотенце, халат или
                               что-то другое.
                             </span>
                             <span className="mt-4 inline-flex w-fit items-center rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold text-fg">

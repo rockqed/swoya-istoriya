@@ -65,7 +65,7 @@ alter table public.portfolio
 
 create table if not exists public.pricing (
   item_type          text primary key
-                     check (item_type in ('tshirt', 'hoodie', 'towel', 'robe', 'pillow', 'metric', 'patch', 'custom')),
+                     check (item_type in ('tshirt', 'hoodie', 'cap', 'towel', 'robe', 'patch', 'custom')),
   base_price         integer not null default 0 check (base_price >= 0),
   price_per_cm2      numeric(10, 2) not null default 8 check (price_per_cm2 >= 0),
   complexity_simple  numeric(6, 2) not null default 1.0 check (complexity_simple > 0),
@@ -74,6 +74,14 @@ create table if not exists public.pricing (
   sewing_price       integer not null default 0 check (sewing_price >= 0),
   updated_at         timestamptz not null default now()
 );
+
+-- Актуализация списка изделий конструктора: подушка и метрика убраны, добавлена кепка.
+-- Нужно для уже созданной таблицы: create table if not exists ограничение не поменяет.
+alter table public.pricing drop constraint if exists pricing_item_type_check;
+delete from public.pricing where item_type in ('pillow', 'metric');
+alter table public.pricing
+  add constraint pricing_item_type_check
+  check (item_type in ('tshirt', 'hoodie', 'cap', 'towel', 'robe', 'patch', 'custom'));
 
 create table if not exists public.settings (
   key        text primary key,
@@ -330,10 +338,9 @@ insert into public.pricing
 values
   ('tshirt',  0,   8, 1.0, 1.3, 1.8, 800),
   ('hoodie',  500, 8, 1.0, 1.3, 1.8, 1800),
+  ('cap',     300, 8, 1.0, 1.3, 1.8, 700),
   ('towel',   300, 8, 1.0, 1.3, 1.8, 500),
   ('robe',    800, 8, 1.0, 1.3, 1.8, 1600),
-  ('pillow',  400, 8, 1.0, 1.3, 1.8, 700),
-  ('metric',  600, 8, 1.0, 1.3, 1.8, 800),
   ('patch',   200, 8, 1.0, 1.3, 1.8, 150),
   ('custom',  0,   8, 1.0, 1.3, 1.8, 0)
 on conflict (item_type) do nothing;

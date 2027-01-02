@@ -80,6 +80,13 @@ export const ITEM_TYPES: Record<ItemType, ItemTypeMeta> = {
     positions: ["chest_left", "chest_center", "chest_right", "back", "sleeve", "hood", "bottom"],
     defaults: { base_price: 500, price_per_cm2: 8, sewing_price: 1800 },
   },
+  cap: {
+    label: "Кепка",
+    shortLabel: "Кепка",
+    description: "Бейсболка с вышивкой на передней панели",
+    positions: ["center"],
+    defaults: { base_price: 300, price_per_cm2: 8, sewing_price: 700 },
+  },
   towel: {
     label: "Полотенце",
     shortLabel: "Полотенце",
@@ -93,20 +100,6 @@ export const ITEM_TYPES: Record<ItemType, ItemTypeMeta> = {
     description: "Халат с именной или подарочной вышивкой",
     positions: ["chest_left", "chest_right", "back", "sleeve", "bottom"],
     defaults: { base_price: 800, price_per_cm2: 8, sewing_price: 1600 },
-  },
-  pillow: {
-    label: "Подушка",
-    shortLabel: "Подушка",
-    description: "Декоративная или автомобильная подушка с вышивкой",
-    positions: ["center"],
-    defaults: { base_price: 400, price_per_cm2: 8, sewing_price: 700 },
-  },
-  metric: {
-    label: "Метрика",
-    shortLabel: "Метрика",
-    description: "Панно с именем, датой, ростом и весом малыша",
-    positions: ["center"],
-    defaults: { base_price: 600, price_per_cm2: 8, sewing_price: 800 },
   },
   patch: {
     label: "Шеврон / Аппликация",
@@ -127,10 +120,9 @@ export const ITEM_TYPES: Record<ItemType, ItemTypeMeta> = {
 export const ITEM_TYPE_ORDER: ItemType[] = [
   "tshirt",
   "hoodie",
+  "cap",
   "towel",
   "robe",
-  "pillow",
-  "metric",
   "patch",
   "custom",
 ];

@@ -19,6 +19,7 @@ import { CtaBand } from "@/components/ui/CtaBand";
 import { buttonVariants } from "@/components/ui/Button";
 import { useData } from "@/components/providers/DataProvider";
 import { ITEM_TYPES, ITEM_TYPE_ORDER } from "@/config/catalog";
+import { embroideryLimit, FAMILY_BY_ITEM } from "@/components/calculator/embroidery";
 import { siteConfig } from "@/config/site";
 import { calculatePriceRange, findPricingRow } from "@/lib/calculator";
 import { cn, formatPrice, withBase } from "@/lib/utils";
@@ -153,8 +154,22 @@ const EXTRAS = [
   },
 ];
 
-/** Ориентир для таблицы цен: небольшая простая вышивка 10 × 10 см (100 см²). */
+/**
+ * Ориентир для таблицы цен: небольшая простая вышивка 10 × 10 см (100 см²).
+ * Если на изделии такой размер не помещается (кепка — передняя панель 11 × 6 см),
+ * ориентир уменьшается до предела места вышивки.
+ */
 const PRICE_REFERENCE_CM = 10;
+
+function referenceSize(type: ItemType): { width: number; height: number } {
+  const family = FAMILY_BY_ITEM[type];
+  const position = family === "cap" || family === "patch" || family === "towel" ? "center" : "chest_center";
+  const limit = embroideryLimit(family, position);
+  return {
+    width: Math.min(PRICE_REFERENCE_CM, limit.maxW),
+    height: Math.min(PRICE_REFERENCE_CM, limit.maxH),
+  };
+}
 
 interface PriceRow {
   type: ItemType;
@@ -168,10 +183,11 @@ interface PriceRow {
 /** Считает «от … ₽» по тем же формулам, что и конструктор заказа, используя актуальный прайс. */
 function calculatePriceTable(pricing: PricingItem[], settings: CalculatorSettings): PriceRow[] {
   return ITEM_TYPE_ORDER.map((type) => {
+    const { width, height } = referenceSize(type);
     const common = {
       itemType: type,
-      width: PRICE_REFERENCE_CM,
-      height: PRICE_REFERENCE_CM,
+      width,
+      height,
       priority: false,
       pricing,
       settings,
@@ -362,7 +378,7 @@ export function UslugiView() {
           <SectionHeading
             eyebrow="Цены"
             title="Сколько стоит вышивка"
-            description="Ориентир — небольшая простая вышивка 10 × 10 см (имя, дата или небольшой логотип). Точная стоимость зависит от размера рисунка и его сложности — её посчитает конструктор заказа."
+            description="Ориентир — небольшая простая вышивка 10 × 10 см (имя, дата или небольшой логотип), для позиции «Кепка» — 10 × 6 см по размеру передней панели. Точная стоимость зависит от размера рисунка и его сложности — её посчитает конструктор заказа."
           />
           <Reveal className="mt-8">
             <div className="surface-card overflow-hidden">
@@ -407,9 +423,9 @@ export function UslugiView() {
               </div>
               <div className="flex flex-col gap-3 border-t border-line bg-surface-2/40 px-4 py-4 text-xs leading-relaxed text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <p className="max-w-2xl">
-                  Расчёт для простой вышивки 10 × 10 см, без наценки за срочность. Сложный рисунок
-                  считается с коэффициентом, крупная вышивка — по площади. Цены предварительные и не
-                  являются публичной офертой.
+                  Расчёт для простой вышивки 10 × 10 см (для позиции «Кепка» — 10 × 6 см), без
+                  наценки за срочность. Сложный рисунок считается с коэффициентом, крупная вышивка —
+                  по площади. Цены предварительные и не являются публичной офертой.
                 </p>
                 <Link
                   href="/kalkulyator"
